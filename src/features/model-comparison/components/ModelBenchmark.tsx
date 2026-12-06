@@ -20,6 +20,19 @@ import {
 import { MODEL_METRICS, PIPELINE_STEPS } from "@/data/mock-data"
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/animations"
 
+const CATEGORY_AR: Record<string, string> = {
+  Baseline: "نموذج مرجعي",
+  Linear: "خطي",
+  Ensemble: "مجمّع",
+  Boosting: "تعزيز متدرج",
+}
+
+const STATUS_AR: Record<string, string> = {
+  Baseline: "مرجعي",
+  Evaluated: "تم تقييمه",
+  "Best Candidate": "الأفضل أداءً",
+}
+
 export function ModelBenchmark() {
   const [activeMetricTab, setActiveMetricTab] = useState<"testMae" | "testRmse" | "testR2">("testMae")
   const [selectedPipelineStep, setSelectedPipelineStep] = useState<number>(1)
@@ -35,131 +48,138 @@ export function ModelBenchmark() {
   const activeStepObj = PIPELINE_STEPS.find((s) => s.step === selectedPipelineStep) || PIPELINE_STEPS[0]
 
   return (
-    <div className="space-y-10 py-6">
+    <div className="space-y-10 py-8">
       {/* Benchmark Header */}
       <FadeIn direction="up" delay={0.05} duration={0.4}>
-        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-gradient-to-br from-card via-card to-muted/20 p-6 md:p-8">
-          <div className="inline-flex items-center gap-1.5 w-fit rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs font-semibold text-secondary-foreground">
+        <div className="flex flex-col gap-2 rounded-3xl border border-border bg-gradient-to-br from-card via-card to-secondary/30 p-6 shadow-xs md:p-8">
+          <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-3 py-1 text-xs font-semibold text-secondary-foreground">
             <Cpu className="size-3.5 text-primary" />
-            <span>Regression Benchmarks & Model Evaluation</span>
+            <span>مقارنة الخوارزميات ومؤشرات الأداء</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Algorithm Comparison & Pipeline Architecture
+          <h1 className="font-heading text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+            مقارنة نماذج التعلم الآلي ومسار التدريب
           </h1>
-          <p className="max-w-3xl text-sm text-muted-foreground sm:text-base">
-            Systematic empirical comparison of 7 regression models on the CQI coffee dataset using 5-fold cross-validation and a held-out 20% test partition to evaluate predictive performance on tabular agricultural metadata.
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            مقارنة تجريبية بين 7 نماذج انحدار على بيانات معهد جودة القهوة (CQI) باستخدام التحقق المتقاطع خماسي الطيات (5-Fold Cross Validation) واختبار مستقل بنسبة 20%.
           </p>
         </div>
       </FadeIn>
 
       {/* Metrics Summary Cards */}
       <StaggerContainer staggerDelay={0.08} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StaggerItem className="rounded-xl border border-border bg-card p-5">
+        <StaggerItem className="rounded-2xl border border-border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Best Performing Model</span>
+            <span className="text-xs font-semibold">النموذج الأفضل أداءً</span>
             <CheckCircle2 className="size-4 text-primary" />
           </div>
-          <div className="mt-2 text-xl font-bold text-foreground">XGBoost Regressor</div>
+          <div className="mt-2 font-heading text-xl font-bold text-foreground" dir="ltr">
+            XGBoost Regressor
+          </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Sequential gradient-boosted decision trees
+            أشجار قرار معززة بالتدرج
           </p>
         </StaggerItem>
 
-        <StaggerItem className="rounded-xl border border-border bg-card p-5">
+        <StaggerItem className="rounded-2xl border border-border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Test MAE (Mean Absolute Error)</span>
+            <span className="text-xs font-semibold">متوسط الخطأ المطلق (Test MAE)</span>
             <TrendingDown className="size-4 text-primary" />
           </div>
-          <div className="mt-2 text-xl font-bold text-foreground">1.35 pts</div>
+          <div className="mt-2 font-heading text-xl font-bold text-foreground">
+            1.35 نقطة
+          </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Down from 2.41 baseline (44% error reduction)
+            تحسن بنسبة 44% مقارنةً بالنموذج المرجعي (2.41)
           </p>
         </StaggerItem>
 
-        <StaggerItem className="rounded-xl border border-border bg-card p-5">
+        <StaggerItem className="rounded-2xl border border-border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Test RMSE (Root Mean Squared)</span>
+            <span className="text-xs font-semibold">جذر متوسط مربع الخطأ (RMSE)</span>
             <TrendingDown className="size-4 text-primary" />
           </div>
-          <div className="mt-2 text-xl font-bold text-foreground">1.87 pts</div>
+          <div className="mt-2 font-heading text-xl font-bold text-foreground">
+            1.87 نقطة
+          </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Heavily penalizes outlier predictions
+            يقيس حساسية النموذج للفروق الكبيرة
           </p>
         </StaggerItem>
 
-        <StaggerItem className="rounded-xl border border-border bg-card p-5">
+        <StaggerItem className="rounded-2xl border border-border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Variance Explained (R²)</span>
+            <span className="text-xs font-semibold">نسبة التباين المفسّر (R²)</span>
             <TrendingUp className="size-4 text-primary" />
           </div>
-          <div className="mt-2 text-xl font-bold text-foreground">0.64 (64%)</div>
+          <div className="mt-2 font-heading text-xl font-bold text-foreground">
+            0.64 (64%)
+          </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Pre-tasting metadata explains 64% of score variance
+            تفسّر خصائص ما قبل التذوق 64% من التباين
           </p>
         </StaggerItem>
       </StaggerContainer>
 
       {/* Comparative Performance Chart */}
       <FadeIn direction="up" delay={0.12}>
-        <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-4">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
                 <BarChart3 className="size-4 text-primary" />
-                <h2 className="text-base font-semibold text-foreground">
-                  Model Evaluation Metric Visualizer
+                <h2 className="font-heading text-base font-bold text-foreground">
+                  مقارنة بصرية لمؤشرات التقييم
                 </h2>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Comparison across all 7 evaluated regression architectures
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                أداء جميع الخوارزميات السبع على مجموعة الاختبار المستقلة
               </p>
             </div>
 
-            <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted/40 p-1">
               <button
                 type="button"
                 onClick={() => setActiveMetricTab("testMae")}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
                   activeMetricTab === "testMae"
-                    ? "bg-card text-foreground shadow-xs ring-1 ring-border font-semibold"
+                    ? "bg-card text-foreground shadow-xs ring-1 ring-border font-bold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Test MAE (Lower is better)
+                MAE (الأقل أفضل)
               </button>
               <button
                 type="button"
                 onClick={() => setActiveMetricTab("testRmse")}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
                   activeMetricTab === "testRmse"
-                    ? "bg-card text-foreground shadow-xs ring-1 ring-border font-semibold"
+                    ? "bg-card text-foreground shadow-xs ring-1 ring-border font-bold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Test RMSE
+                RMSE
               </button>
               <button
                 type="button"
                 onClick={() => setActiveMetricTab("testR2")}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
                   activeMetricTab === "testR2"
-                    ? "bg-card text-foreground shadow-xs ring-1 ring-border font-semibold"
+                    ? "bg-card text-foreground shadow-xs ring-1 ring-border font-bold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                R² Score (Higher is better)
+                R² (الأعلى أفضل)
               </button>
             </div>
           </div>
 
-          {/* Chart View */}
-          <div className="mt-6 h-72 w-full">
+          <div className="mt-6 h-72 w-full" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
                 margin={{ top: 10, right: 10, left: -10, bottom: 25 }}
               >
-                <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
+                <CartesianGrid strokeDasharray="3 3" opacity={0.18} />
                 <XAxis
                   dataKey="name"
                   tick={{ fontSize: 11 }}
@@ -173,17 +193,17 @@ export function ModelBenchmark() {
                     if (active && payload && payload.length) {
                       const data = payload[0].payload
                       return (
-                        <div className="rounded-lg border border-border bg-popover p-3 text-xs text-popover-foreground shadow-md">
-                          <span className="font-semibold block">{data.name}</span>
-                          <div className="mt-1 space-y-1">
+                        <div className="rounded-xl border border-border bg-popover p-3 text-xs text-popover-foreground shadow-md" dir="rtl">
+                          <span className="block font-bold" dir="ltr">{data.name}</span>
+                          <div className="mt-1.5 space-y-1">
                             <div>
-                              MAE: <strong className="font-mono">{data.mae} pts</strong>
+                              متوسط الخطأ MAE: <strong className="font-mono">{data.mae}</strong>
                             </div>
                             <div>
-                              RMSE: <strong className="font-mono">{data.rmse} pts</strong>
+                              جذر الخطأ RMSE: <strong className="font-mono">{data.rmse}</strong>
                             </div>
                             <div>
-                              R² Score: <strong className="font-mono">{data.r2}</strong>
+                              معامل R²: <strong className="font-mono">{data.r2}</strong>
                             </div>
                           </div>
                         </div>
@@ -200,7 +220,7 @@ export function ModelBenchmark() {
                         ? "rmse"
                         : "r2"
                   }
-                  radius={[4, 4, 0, 0]}
+                  radius={[6, 6, 0, 0]}
                 >
                   {chartData.map((entry, index) => (
                     <Cell
@@ -217,40 +237,40 @@ export function ModelBenchmark() {
             </ResponsiveContainer>
           </div>
           <p className="mt-2 text-center text-xs text-muted-foreground">
-            Highlighted bar represents the best-performing model selected for serialized inference deployment.
+            العمود المميز يمثل النموذج المختار (XGBoost Regressor) لتقديم التقدير في المنصة.
           </p>
         </div>
       </FadeIn>
 
       {/* Model Benchmark Table */}
       <FadeIn direction="up" delay={0.16}>
-        <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
-          <div className="flex items-center justify-between border-b border-border pb-4 mb-4">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
             <div>
-              <h2 className="text-base font-semibold text-foreground">
-                Comprehensive Evaluation Metrics Table
+              <h2 className="font-heading text-base font-bold text-foreground">
+                جدول نتائج التقييم التفصيلي
               </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Empirical scores across 5-Fold Cross Validation and Unseen Test Split
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                مقارنة شاملة لمتوسط التحقق المتقاطع وبيانات الاختبار
               </p>
             </div>
-            <span className="text-xs font-mono text-muted-foreground">
+            <span className="font-mono text-xs text-muted-foreground" dir="ltr">
               Random State = 42
             </span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-muted/30 text-muted-foreground uppercase tracking-wider text-[11px]">
+            <table className="w-full text-start text-xs">
+              <thead className="border-b border-border bg-muted/35 text-[11px] text-muted-foreground">
                 <tr>
-                  <th className="py-3 px-4">Model Name</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">CV MAE (Mean ± Std)</th>
-                  <th className="py-3 px-4">Test MAE</th>
-                  <th className="py-3 px-4">Test RMSE</th>
-                  <th className="py-3 px-4">Test R²</th>
-                  <th className="py-3 px-4">Tuned Hyperparameters</th>
-                  <th className="py-3 px-4">Status</th>
+                  <th className="px-4 py-3 text-start font-bold">اسم النموذج</th>
+                  <th className="px-4 py-3 text-start font-bold">الفئة</th>
+                  <th className="px-4 py-3 text-start font-bold">CV MAE</th>
+                  <th className="px-4 py-3 text-start font-bold">Test MAE</th>
+                  <th className="px-4 py-3 text-start font-bold">Test RMSE</th>
+                  <th className="px-4 py-3 text-start font-bold">Test R²</th>
+                  <th className="px-4 py-3 text-start font-bold">المعاملات المضبوطة</th>
+                  <th className="px-4 py-3 text-start font-bold">الحالة</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -258,41 +278,45 @@ export function ModelBenchmark() {
                   <tr
                     key={m.name}
                     className={`transition-colors hover:bg-muted/30 ${
-                      m.status === "Best Candidate" ? "bg-primary/5 font-medium" : ""
+                      m.status === "Best Candidate" ? "bg-primary/6 font-medium" : ""
                     }`}
                   >
-                    <td className="py-3 px-4 font-semibold text-foreground">
+                    <td className="px-4 py-3 font-semibold text-foreground" dir="ltr">
                       {m.name}
                     </td>
-                    <td className="py-3 px-4 text-muted-foreground">
-                      <span className="rounded bg-secondary/80 px-2 py-0.5 text-[10px] text-secondary-foreground">
-                        {m.category}
+                    <td className="px-4 py-3 text-muted-foreground">
+                      <span className="rounded-md bg-secondary/80 px-2 py-0.5 text-[11px] text-secondary-foreground">
+                        {CATEGORY_AR[m.category] ?? m.category}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono">
+                    <td className="px-4 py-3 font-mono" dir="ltr">
                       {m.cvMaeMean.toFixed(2)} ± {m.cvMaeStd.toFixed(2)}
                     </td>
-                    <td className="py-3 px-4 font-mono text-foreground font-semibold">
+                    <td className="px-4 py-3 font-mono font-bold text-foreground" dir="ltr">
                       {m.testMae.toFixed(2)}
                     </td>
-                    <td className="py-3 px-4 font-mono text-muted-foreground">
+                    <td className="px-4 py-3 font-mono text-muted-foreground" dir="ltr">
                       {m.testRmse.toFixed(2)}
                     </td>
-                    <td className="py-3 px-4 font-mono text-foreground">
+                    <td className="px-4 py-3 font-mono text-foreground" dir="ltr">
                       {m.testR2.toFixed(2)}
                     </td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-muted-foreground max-w-xs truncate" title={m.hyperparameters}>
+                    <td
+                      className="max-w-xs truncate px-4 py-3 font-mono text-[11px] text-muted-foreground"
+                      title={m.hyperparameters}
+                      dir="ltr"
+                    >
                       {m.hyperparameters}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="px-4 py-3">
                       {m.status === "Best Candidate" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground">
                           <CheckCircle2 className="size-3" />
-                          <span>Best Model</span>
+                          <span>{STATUS_AR[m.status]}</span>
                         </span>
                       ) : (
                         <span className="text-[11px] text-muted-foreground">
-                          {m.status}
+                          {STATUS_AR[m.status] ?? m.status}
                         </span>
                       )}
                     </td>
@@ -306,21 +330,20 @@ export function ModelBenchmark() {
 
       {/* Interactive 12-Step Training Pipeline Workflow */}
       <FadeIn direction="up" delay={0.2}>
-        <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
-          <div className="flex flex-col gap-1 border-b border-border pb-4 mb-6">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="mb-6 flex flex-col gap-1 border-b border-border pb-4">
             <div className="flex items-center gap-2">
               <Workflow className="size-4 text-primary" />
-              <h2 className="text-base font-semibold text-foreground">
-                End-to-End ML Training Pipeline (12 Steps)
+              <h2 className="font-heading text-base font-bold text-foreground">
+                مراحل خط التدريب المتكامل (12 مرحلة)
               </h2>
             </div>
             <p className="text-xs text-muted-foreground">
-              Sequential machine learning pipeline covering data auditing, preprocessing, cross-validation, hyperparameter tuning, and serialized model serving.
+              استعرض كل خطوة من خطوات بناء النموذج من قراءة البيانات حتى التصدير.
             </p>
           </div>
 
-          {/* Step Pills Navigator */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6 mb-6">
+          <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
             {PIPELINE_STEPS.map((s) => {
               const isSelected = selectedPipelineStep === s.step
               return (
@@ -328,44 +351,48 @@ export function ModelBenchmark() {
                   key={s.step}
                   type="button"
                   onClick={() => setSelectedPipelineStep(s.step)}
-                  className={`flex flex-col items-start rounded-lg border p-2.5 text-left transition-all ${
+                  className={`flex flex-col items-start rounded-xl border p-3 text-start transition-all ${
                     isSelected
-                      ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
-                      : "border-border bg-background hover:bg-muted text-foreground"
+                      ? "border-primary bg-primary text-primary-foreground font-bold shadow-xs"
+                      : "border-border bg-background text-foreground hover:bg-muted"
                   }`}
                 >
-                  <div className="flex items-center justify-between w-full">
-                    <span className={`text-[10px] font-bold ${isSelected ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
-                      Step {s.step}
-                    </span>
-                  </div>
-                  <span className="text-xs truncate w-full mt-1">
-                    {s.title.split("&")[0]}
+                  <span
+                    className={`text-[10px] font-bold ${
+                      isSelected ? "text-primary-foreground/85" : "text-muted-foreground"
+                    }`}
+                  >
+                    المرحلة {s.step}
+                  </span>
+                  <span className="mt-1 w-full truncate text-xs">
+                    {s.arabicTitle}
                   </span>
                 </button>
               )
             })}
           </div>
 
-          {/* Active Step Details Panel */}
-          <div className="rounded-xl border border-border bg-muted/20 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3 mb-3">
-              <div className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
+          <div className="rounded-2xl border border-border bg-muted/25 p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                   {activeStepObj.step}
                 </span>
-                <span className="font-heading text-sm font-semibold text-foreground">
-                  {activeStepObj.title}
-                </span>
-                <span className="rounded bg-secondary px-2 py-0.5 text-xs text-secondary-foreground font-medium">
+                <span className="font-heading text-sm font-bold text-foreground">
                   {activeStepObj.arabicTitle}
+                </span>
+                <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground" dir="ltr">
+                  {activeStepObj.title}
                 </span>
               </div>
               <div className="text-xs text-muted-foreground">
-                Artifact: <code className="font-mono text-foreground font-semibold">{activeStepObj.outputArtifact}</code>
+                المخرج:{" "}
+                <code className="font-mono font-semibold text-foreground" dir="ltr">
+                  {activeStepObj.outputArtifact}
+                </code>
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-foreground/90">
+            <p className="text-xs leading-relaxed text-foreground/90 sm:text-sm" dir="ltr">
               {activeStepObj.description}
             </p>
           </div>

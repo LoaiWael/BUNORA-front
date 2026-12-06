@@ -28,15 +28,12 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      {/* Top Navigation */}
       <Navbar isDark={isDark} toggleTheme={toggleTheme} />
 
-      {/* Main Routed Content Area */}
-      <main className="page-shell flex-1 pb-16">
+      <main className="flex-1">
         <Outlet />
       </main>
 
-      {/* Footer */}
       <Footer />
     </div>
   )

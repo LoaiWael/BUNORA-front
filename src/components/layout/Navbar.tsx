@@ -1,145 +1,232 @@
-import { Link, NavLink } from "react-router"
-import { Coffee, GraduationCap, Moon, Sun, BarChart3, Database } from "lucide-react"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { useState } from "react"
+import { Link, NavLink, useLocation } from "react-router"
+import {
+  Coffee,
+  Moon,
+  Sun,
+  ArrowLeft,
+  Menu,
+  X,
+  BarChart3,
+  Database,
+  GraduationCap,
+} from "lucide-react"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 interface NavbarProps {
   isDark: boolean
   toggleTheme: () => void
 }
 
+const SECTION_LINKS = [
+  { hash: "#problem", label: "التحدي والحل" },
+  { hash: "#how-it-works", label: "كيف يعمل" },
+  { hash: "#features", label: "البيانات المطلوبة" },
+  { hash: "#transparency", label: "الشفافية" },
+]
+
+const PAGE_LINKS = [
+  { path: "/models", label: "مقارنة النماذج", icon: BarChart3 },
+  { path: "/dataset", label: "بيانات CQI", icon: Database },
+  { path: "/about", label: "عن المشروع", icon: GraduationCap },
+]
+
 export function Navbar({ isDark, toggleTheme }: NavbarProps) {
-  const navItems = [
-    { path: "/", label: "Predictor Studio", icon: Coffee },
-    { path: "/models", label: "Model Benchmark", icon: BarChart3 },
-    { path: "/dataset", label: "CQI Dataset & EDA", icon: Database },
-    { path: "/about", label: "Project & Team", icon: GraduationCap },
-  ]
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const location = useLocation()
+  const isLanding = location.pathname === "/"
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/80 backdrop-blur-md">
-      <div className="page-shell flex h-16 items-center justify-between gap-4">
-        {/* Brand Logo & Title with View Transition */}
-        <div className="flex items-center gap-3">
-          <Link
-            to="/"
-            viewTransition
-            className="flex items-center gap-3 text-start transition-opacity hover:opacity-90"
-          >
-            <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card p-1 shadow-xs">
-              <img
-                src="/logo.png"
-                alt="BUNORA Logo"
-                className="size-full object-contain"
-                width={40}
-                height={40}
-              />
+    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/85 backdrop-blur-md">
+      <div className="page-shell flex h-16 items-center justify-between gap-3">
+        {/* Brand Logo (Start in RTL) */}
+        <Link
+          to="/"
+          viewTransition
+          className="flex items-center gap-2.5 text-start transition-opacity hover:opacity-90"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card p-1 shadow-xs">
+            <img
+              src="/logo.png"
+              alt="شعار منصة بُنورا"
+              className="size-full object-contain"
+              width={40}
+              height={40}
+            />
+          </div>
+          <div className="leading-tight">
+            <div className="flex items-center gap-1.5">
+              <span className="font-heading text-lg font-extrabold tracking-tight text-foreground">
+                بُنورا
+              </span>
+              <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                BUNORA
+              </span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-heading text-lg font-bold tracking-tight text-foreground">
-                  BUNORA
-                </span>
-                <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground">
-                  بُنورا
-                </span>
-              </div>
-              <p className="hidden text-xs text-muted-foreground sm:block">
-                Coffee Quality ML System • Mansoura University
-              </p>
-            </div>
-          </Link>
-        </div>
+            <p className="hidden text-[11px] text-muted-foreground sm:block">
+              منصة ذكاء القهوة وجودة الكوب
+            </p>
+          </div>
+        </Link>
 
-        {/* Navigation Tabs with viewTransition prop */}
-        <nav className="hidden md:flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
-          {navItems.map((item) => {
-            const Icon = item.icon
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                viewTransition
-                className={({ isActive }) =>
-                  `flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
-                    isActive
-                      ? "bg-card text-foreground shadow-xs ring-1 ring-border font-semibold"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`
-                }
+        {/* Desktop Navigation */}
+        <nav
+          aria-label="التنقل الرئيسي"
+          className="hidden items-center gap-1 lg:flex"
+        >
+          {SECTION_LINKS.map((item) =>
+            isLanding ? (
+              <a
+                key={item.hash}
+                href={item.hash}
+                className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <Icon className="size-3.5" />
-                <span>{item.label}</span>
-              </NavLink>
+                {item.label}
+              </a>
+            ) : (
+              <Link
+                key={item.hash}
+                to={`/${item.hash}`}
+                viewTransition
+                className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {item.label}
+              </Link>
             )
-          })}
+          )}
+
+          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+
+          {PAGE_LINKS.map((item) => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              viewTransition
+              className={({ isActive }) =>
+                `rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  isActive
+                    ? "bg-secondary text-secondary-foreground font-semibold"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
 
-        {/* Right Actions: Theme Toggle & Academic Badge */}
+        {/* Actions (End in RTL) */}
         <div className="flex items-center gap-2">
           <TooltipProvider delay={150}>
             <Tooltip>
               <TooltipTrigger
                 type="button"
                 onClick={toggleTheme}
-                aria-label="Toggle theme mode"
+                aria-label={isDark ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي"}
                 className="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted"
               >
                 {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6}>
-                Switch to {isDark ? "Light" : "Dark"} Mode
+                {isDark ? "الوضع النهاري" : "الوضع الليلي"}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
 
-          <TooltipProvider delay={150}>
-            <Tooltip>
-              <TooltipTrigger
-                render={
+          <Link
+            to="/predict"
+            viewTransition
+            className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 active:scale-[0.98]"
+          >
+            <Coffee className="size-3.5" />
+            <span>ابدأ تحليل قهوتك</span>
+            <ArrowLeft className="size-3.5" />
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label={mobileMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
+            aria-expanded={mobileMenuOpen}
+            className="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted lg:hidden"
+          >
+            {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile & Tablet Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="border-t border-border bg-card/95 px-4 py-4 backdrop-blur-md lg:hidden">
+          <div className="page-shell space-y-3 px-0">
+            <div className="grid grid-cols-2 gap-2">
+              {SECTION_LINKS.map((item) =>
+                isLanding ? (
+                  <a
+                    key={item.hash}
+                    href={item.hash}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    {item.label}
+                  </a>
+                ) : (
                   <Link
-                    to="/about"
+                    key={item.hash}
+                    to={`/${item.hash}`}
                     viewTransition
-                    aria-label="Faculty of Computers and Information, Mansoura University"
-                    className="hidden sm:flex items-center gap-1.5 rounded-lg border border-border bg-secondary/50 px-2.5 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary"
-                  />
-                }
-              >
-                <GraduationCap className="size-3.5" />
-                <span>Mansoura Univ.</span>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6}>
-                Supervised by Dr. Sara El-Sayed El-Metwally
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-      </div>
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    {item.label}
+                  </Link>
+                )
+              )}
+            </div>
 
-      {/* Mobile Sub-Navigation Bar with viewTransition */}
-      <div className="flex border-t border-border bg-card/50 px-2 py-1.5 md:hidden overflow-x-auto no-scrollbar">
-        <div className="flex items-center gap-1 w-full justify-between">
-          {navItems.map((item) => {
-            const Icon = item.icon
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                viewTransition
-                className={({ isActive }) =>
-                  `flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-all whitespace-nowrap ${
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`
-                }
-              >
-                <Icon className="size-3.5" />
-                <span>{item.label}</span>
-              </NavLink>
-            )
-          })}
+            <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+              {PAGE_LINKS.map((item) => {
+                const Icon = item.icon
+                return (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    viewTransition
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                        isActive
+                          ? "border-primary bg-primary/10 text-primary font-semibold"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      }`
+                    }
+                  >
+                    <Icon className="size-3.5" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                )
+              })}
+            </div>
+
+            <Link
+              to="/predict"
+              viewTransition
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90"
+            >
+              <Coffee className="size-4" />
+              <span>ابدأ تحليل قهوتك</span>
+              <ArrowLeft className="size-4" />
+            </Link>
+          </div>
         </div>
-      </div>
+      )}
     </header>
   )
 }

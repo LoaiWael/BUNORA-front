@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router"
 import App from "@/App"
+import LandingPage from "@/pages/Landing"
 import PredictPage from "@/pages/Predict"
 import ModelsPage from "@/pages/Models"
 import DatasetPage from "@/pages/Dataset"
@@ -12,11 +13,11 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <PredictPage />,
+        element: <LandingPage />,
       },
       {
         path: "predict",
-        element: <Navigate to="/" replace />,
+        element: <PredictPage />,
       },
       {
         path: "models",
