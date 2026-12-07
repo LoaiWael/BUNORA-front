@@ -108,7 +108,7 @@ const INPUT_FEATURES = [
   {
     icon: Mountain,
     title: "الارتفاع والرطوبة (Altitude & Moisture)",
-    badge: "600–2400م • 8%–15%",
+    badge: "الارتفاع • الرطوبة",
     description:
       "يسهم الارتفاع الأعلى في بطء نضج الثمرة وزيادة كثافة النكهات، فيما تعكس الرطوبة المتوازنة (10%–12%) جودة التجفيف والتخزين.",
   },
@@ -228,10 +228,10 @@ export function LandingView() {
                       </div>
                       <div>
                         <div className="text-[11px] font-medium text-muted-foreground">
-                          مثال تقدير جودة الكوب
+                          تقدير فوري عبر الذكاء الاصطناعي
                         </div>
                         <div className="font-heading text-sm font-bold text-foreground">
-                          84.9 / 100 نقطة • درجة مختصة
+                          تحليل جودة الكوب قبل التحضير
                         </div>
                       </div>
                     </div>
@@ -497,7 +497,7 @@ export function LandingView() {
                     نؤمن في بُنورا بالوضوح التام مع المستخدمين: النتيجة التي تعرضها المنصة هي <strong className="text-foreground">تقدير إحصائي تجريبي</strong> مستند إلى بيانات تدريب تاريخية من معهد جودة القهوة (CQI)، ولا تُغني عن التقييم الحسي المعتمد الذي يجريه خبراء التذوق (<span dir="ltr">Q-Graders</span>).
                   </p>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    يتراوح متوسط هامش الخطأ في التقدير حول <strong className="text-foreground">±1.35 نقطة</strong>؛ لأن الطعم الفعلي للكوب يتأثر أيضاً بعوامل لاحقة مثل درجة التحميص ومهارة المحمصة، وطزاجة الحبوب، وجودة المياه، وطريقة التحضير اليومية.
+                    يتضمن كل تقدير هامش خطأ إحصائياً متوقعاً؛ لأن الطعم الفعلي للكوب يتأثر أيضاً بعوامل لاحقة مثل درجة التحميص ومهارة المحمصة، وطزاجة الحبوب، وجودة المياه، وطريقة التحضير اليومية.
                   </p>
                 </div>
               </div>

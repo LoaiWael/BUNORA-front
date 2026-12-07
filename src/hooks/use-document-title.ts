@@ -1,11 +1,11 @@
 import { useEffect } from "react"
 
-const SITE_NAME = "بُنورا | BUNORA"
+const DEFAULT_TITLE = "BUNORA | منصة ذكاء القهوة"
 
 export function useDocumentTitle(title?: string) {
   useEffect(() => {
     const previousTitle = document.title
-    document.title = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} `
+    document.title = title ? `BUNORA | ${title}` : DEFAULT_TITLE
 
     return () => {
       document.title = previousTitle

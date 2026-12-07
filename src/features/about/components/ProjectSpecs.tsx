@@ -1,24 +1,56 @@
 import {
   GraduationCap,
   Users,
-  Calendar,
   Workflow,
   Code2,
 } from "lucide-react"
-import { TEAM_MEMBERS, TIMELINE_MILESTONES } from "@/data/mock-data"
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/animations"
 
-const STATUS_LABELS: Record<string, string> = {
-  Completed: "مكتمل",
-  "In Progress": "قيد التنفيذ",
-  Upcoming: "قادم",
+interface TeamMember {
+  name: string
+  studentId: string
+  section: number
+  role: string
 }
+
+const TEAM_MEMBERS: TeamMember[] = [
+  {
+    name: "Mohamed Zakaria Elnemr",
+    studentId: "1000287639",
+    section: 6,
+    role: "ML Pipeline & Cross-Validation Lead",
+  },
+  {
+    name: "Mohamed Ibrahem Mosbah",
+    studentId: "1000288256",
+    section: 6,
+    role: "Data Auditing & Preprocessing Engineer",
+  },
+  {
+    name: "Mazen SaadEldin Abdalla",
+    studentId: "1000287833",
+    section: 6,
+    role: "Hyperparameter Tuning & Evaluation",
+  },
+  {
+    name: "Loai Wael Hassan",
+    studentId: "1000287793",
+    section: 6,
+    role: "Frontend Architecture & UI Engineering",
+  },
+  {
+    name: "Mohamed Ahmed Salama",
+    studentId: "1000287302",
+    section: 6,
+    role: "FastAPI Backend & API Integration",
+  },
+]
 
 export function ProjectSpecs() {
   const techStack = [
     {
       component: "Machine Learning",
-      tools: ["Python", "scikit-learn", "XGBoost", "pandas", "NumPy", "Joblib"],
+      tools: ["Python", "scikit-learn", "Gradient Boosting", "pandas", "NumPy", "Joblib"],
     },
     {
       component: "API Backend",
@@ -142,7 +174,7 @@ export function ProjectSpecs() {
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">1</span>
                   <div>
                     <div className="font-semibold text-foreground">استيراد بيانات CQI</div>
-                    <div className="text-[11px] text-muted-foreground">1,340 سجل تاريخي لحبوب Arabica وRobusta</div>
+                    <div className="text-[11px] text-muted-foreground">سجلات تاريخية لحبوب Arabica وRobusta</div>
                   </div>
                 </div>
 

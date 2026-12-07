@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
   Coffee,
   Sparkles,
@@ -12,100 +12,38 @@ import {
   HelpCircle,
   Thermometer,
   PackageCheck,
+  BarChart2,
 } from "lucide-react"
-import {
-  COFFEE_PRESETS,
-  ORIGIN_COUNTRIES,
-  COFFEE_VARIETIES,
-} from "@/data/mock-data"
-import { simulateQualityPrediction } from "@/lib/predictor-simulator"
-import type {
-  CoffeeInputMetadata,
-  CoffeePreset,
-  PredictionResult,
-  ProcessingMethod,
-} from "@/types/project"
+import { toast } from "sonner"
 import { FadeIn, ScaleIn } from "@/components/animations"
+import { ApiErrorState } from "@/components/ui/api-error-state"
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { getApiErrorMessage } from "@/lib/api-error"
+import { useAppDispatch, useAppSelector } from "@/store/hooks"
+import {
+  useGetPredictOptionsQuery,
+  useGetPredictStatsQuery,
+  usePredictQualityMutation,
+} from "../api/predictionApi"
+import {
+  setLastInput,
+  setPredictionResult,
+  setSelectedPresetId,
+} from "../store/predictionSlice"
+import type { CoffeePresetDto, PredictRequest } from "../types"
+import { PredictionStudioSkeleton } from "./PredictionStudioSkeleton"
+import { PredictionStatsPanel } from "./PredictionStatsPanel"
 
-const COUNTRY_AR_LABELS: Record<string, string> = {
-  Ethiopia: "إثيوبيا (Ethiopia)",
-  Colombia: "كولومبيا (Colombia)",
-  Guatemala: "غواتيمالا (Guatemala)",
-  "Costa Rica": "كوستاريكا (Costa Rica)",
-  Brazil: "البرازيل (Brazil)",
-  Kenya: "كينيا (Kenya)",
-  Indonesia: "إندونيسيا (Indonesia)",
-  Mexico: "المكسيك (Mexico)",
-  Honduras: "هندوراس (Honduras)",
-  "El Salvador": "السلفادور (El Salvador)",
-  Nicaragua: "نيكاراغوا (Nicaragua)",
-  Panama: "بنما (Panama)",
-  Peru: "بيرو (Peru)",
-  Rwanda: "رواندا (Rwanda)",
-  Tanzania: "تنزانيا (Tanzania)",
-  Uganda: "أوغندا (Uganda)",
-  Vietnam: "فيتنام (Vietnam)",
-}
-
-const PRESET_AR_NAMES: Record<string, string> = {
-  "ethiopian-yirgacheffe": "إثيوبيا ييرغاتشيف",
-  "colombian-huila": "كولومبيا ويلا سوبريمو",
-  "costa-rica-tarrazu": "كوستاريكا تارازو عسلية",
-  "guatemala-antigua": "غواتيمالا أنتيغوا",
-  "brazil-cerrado": "البرازيل سيرادو مينيرو",
-  "sumatra-mandheling": "سومطرة ماندهيلينغ",
-}
-
-const PROCESSING_AR_LABELS: Record<
-  ProcessingMethod,
-  { title: string; subtitle: string }
-> = {
-  "Washed / Wet": { title: "مغسولة", subtitle: "Washed / Wet" },
-  "Natural / Dry": { title: "مجففة", subtitle: "Natural / Dry" },
-  "Pulped Natural / Honey": { title: "عسلية", subtitle: "Honey" },
-  "Semi-Washed": { title: "شبه مغسولة", subtitle: "Semi-Washed" },
-}
-
-const TIER_AR_LABELS: Record<PredictionResult["tier"], string> = {
+const TIER_AR_LABELS: Record<string, string> = {
   "Specialty Grade": "درجة مختصة (Specialty Grade)",
   "Premium Grade": "درجة فاخرة (Premium Grade)",
   "Commercial Grade": "درجة تجارية (Commercial Grade)",
-}
-
-function getPracticalGuidance(
-  input: CoffeeInputMetadata,
-  result: PredictionResult
-) {
-  let brewingMethod = "الترشيح اليدوي (V60 أو Chemex) لإبراز الوضوح والنكهات العطرية"
-  let waterTemp = "91° – 94° مئوية"
-  let grindNote = "طحن متوسط إلى متوسط ناعم"
-
-  if (input.species === "Robusta" || result.tier === "Commercial Grade") {
-    brewingMethod = "الإسبريسو أو الموكا بوت أو القهوة بالحليب لقوام غني ومرارة متوازنة"
-    waterTemp = "88° – 91° مئوية"
-    grindNote = "طحن ناعم يناسب الضغط والاستخلاص السريع"
-  } else if (input.processingMethod === "Natural / Dry") {
-    brewingMethod = "التقطير اليدوي أو الكيميكس أو الأيروبرس لإبراز الحلاوة الفاكهية"
-    waterTemp = "90° – 92° مئوية"
-    grindNote = "طحن متوسط يوازن بين القوام والحلاوة"
-  } else if (input.processingMethod === "Semi-Washed") {
-    brewingMethod = "الفرينش برس أو الإسبريسو لإبراز القوام الكثيف والنكهة الترابية الدافئة"
-    waterTemp = "89° – 92° مئوية"
-    grindNote = "طحن متوسط خشن للفرينش برس أو ناعم للإسبريسو"
-  }
-
-  const storageTip =
-    input.moisture > 12.0
-      ? "بسبب ارتفاع الرطوبة النسبية، يُنصح بحفظ الحبوب في وعاء محكم الإغلاق مزود بصمام تفريغ في مكان جاف ومظلم واستهلاكها خلال 3 أسابيع بعد التحميص."
-      : "احفظ الحبوب كاملة في عبوة معتمة محكمة الإغلاق بعيداً عن الحرارة والضوء والرطوبة، واطحن الكمية المطلوبة مباشرة قبل التحضير."
-
-  return { brewingMethod, waterTemp, grindNote, storageTip }
 }
 
 function InfoTooltip({ text, label }: { text: string; label: string }) {
@@ -127,31 +65,104 @@ function InfoTooltip({ text, label }: { text: string; label: string }) {
   )
 }
 
-export function PredictionStudio() {
-  const [selectedPresetId, setSelectedPresetId] = useState<string>("ethiopian-yirgacheffe")
-  const [isSimulating, setIsSimulating] = useState<boolean>(false)
+function formatDelta(value: number): string {
+  const rounded = value.toFixed(2)
+  return value >= 0 ? `+${rounded}` : rounded
+}
 
-  const [formData, setFormData] = useState<CoffeeInputMetadata>(
-    COFFEE_PRESETS[0].metadata
+export function PredictionStudio() {
+  const dispatch = useAppDispatch()
+  const { latestResult, lastInput, selectedPresetId } = useAppSelector(
+    (state) => state.prediction
   )
 
-  const result = simulateQualityPrediction(formData)
-  const guidance = getPracticalGuidance(formData, result)
+  const {
+    data: options,
+    isLoading: isOptionsLoading,
+    isFetching: isOptionsFetching,
+    isError: isOptionsError,
+    error: optionsError,
+    refetch: refetchOptions,
+  } = useGetPredictOptionsQuery()
 
-  const handleApplyPreset = (preset: CoffeePreset) => {
-    setSelectedPresetId(preset.id)
-    setFormData(preset.metadata)
+  const { data: statsData } = useGetPredictStatsQuery()
+  const [predictQuality, { isLoading: isPredicting }] = usePredictQualityMutation()
+
+  const [formData, setFormData] = useState<PredictRequest | null>(lastInput)
+
+  useEffect(() => {
+    if (isOptionsError && optionsError) {
+      toast.error(getApiErrorMessage(optionsError, "تعذر تحميل خيارات القهوة"))
+    }
+  }, [isOptionsError, optionsError])
+
+  if (isOptionsLoading) {
+    return <PredictionStudioSkeleton />
   }
 
-  const handlePredict = () => {
-    setIsSimulating(true)
-    setTimeout(() => {
-      setIsSimulating(false)
-    }, 280)
+  if (isOptionsError || !options) {
+    return (
+      <div className="space-y-8 py-8">
+        <ApiErrorState
+          title="تعذر تحميل استوديو تحليل القهوة"
+          message={getApiErrorMessage(optionsError)}
+          onRetry={() => refetchOptions()}
+          isRetrying={isOptionsFetching}
+        />
+      </div>
+    )
+  }
+
+  const activePresetId =
+    selectedPresetId ?? (!formData ? (options.presets[0]?.id ?? null) : null)
+
+  const activeForm: PredictRequest = formData ?? options.presets[0]?.metadata ?? {
+    species: options.species[0] ?? "",
+    country_of_origin: options.countries[0] ?? "",
+    variety: options.varieties[0] ?? "",
+    processing_method: options.processing_methods[0] ?? "",
+    altitude: null,
+    moisture: null,
+    category_one_defects: 0,
+    category_two_defects: 0,
+  }
+
+  const updateForm = (next: PredictRequest) => {
+    setFormData(next)
+    dispatch(setLastInput(next))
+  }
+
+  const handleApplyPreset = (preset: CoffeePresetDto) => {
+    dispatch(setSelectedPresetId(preset.id))
+    updateForm(preset.metadata)
   }
 
   const handleReset = () => {
-    handleApplyPreset(COFFEE_PRESETS[0])
+    const firstPreset = options.presets[0]
+    if (firstPreset) {
+      handleApplyPreset(firstPreset)
+      return
+    }
+    dispatch(setSelectedPresetId(null))
+    updateForm({
+      species: options.species[0] ?? "",
+      country_of_origin: options.countries[0] ?? "",
+      variety: options.varieties[0] ?? "",
+      processing_method: options.processing_methods[0] ?? "",
+      altitude: null,
+      moisture: null,
+      category_one_defects: 0,
+      category_two_defects: 0,
+    })
+  }
+
+  const handlePredict = async () => {
+    try {
+      const response = await predictQuality(activeForm).unwrap()
+      dispatch(setPredictionResult({ result: response, input: activeForm }))
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "تعذر حساب تقدير جودة القهوة"))
+    }
   }
 
   return (
@@ -169,7 +180,7 @@ export function PredictionStudio() {
                 تقدير جودة الكوب انطلاقاً من خصائص البن
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                أدخل بيانات القهوة المتاحة قبل التحضير للحصول على تقدير إرشادي لنتيجة الكوب (<code className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono text-foreground" dir="ltr">Total.Cup.Points</code>) مع توصيات عملية للتحضير والحفظ.
+                أدخل بيانات القهوة المتاحة قبل التحضير للحصول على تقدير لنتيجة الكوب (<code className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono text-foreground" dir="ltr">Total.Cup.Points</code>) مع توصيات عملية للتحضير والحفظ.
               </p>
             </div>
 
@@ -184,36 +195,38 @@ export function PredictionStudio() {
           </div>
 
           {/* Preset Selector Bar */}
-          <div className="mt-1 space-y-2.5 border-t border-border/70 pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-foreground">
-                جرّب عينة قهوة جاهزة:
-              </span>
-              <span className="text-xs text-muted-foreground">
-                6 عينات مرجعية من بيانات CQI
-              </span>
+          {options.presets.length > 0 && (
+            <div className="mt-1 space-y-2.5 border-t border-border/70 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-foreground">
+                  جرّب عينة قهوة جاهزة:
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {options.presets.length} عينات مرجعية من بيانات CQI
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {options.presets.map((preset) => {
+                  const isSelected = activePresetId === preset.id
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleApplyPreset(preset)}
+                      className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition-all ${
+                        isSelected
+                          ? "border-primary bg-primary/12 text-primary ring-1 ring-primary/40 font-bold shadow-xs"
+                          : "border-border bg-background text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      <Coffee className="size-3.5 text-primary" />
+                      <span>{preset.name_ar || preset.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {COFFEE_PRESETS.map((preset) => {
-                const isSelected = selectedPresetId === preset.id
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => handleApplyPreset(preset)}
-                    className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition-all ${
-                      isSelected
-                        ? "border-primary bg-primary/12 text-primary ring-1 ring-primary/40 font-bold shadow-xs"
-                        : "border-border bg-background text-foreground hover:bg-muted"
-                    }`}
-                  >
-                    <Coffee className="size-3.5 text-primary" />
-                    <span>{PRESET_AR_NAMES[preset.id] ?? preset.name}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          )}
         </div>
       </FadeIn>
 
@@ -264,34 +277,21 @@ export function PredictionStudio() {
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  {(["Arabica", "Robusta"] as const).map((sp) => {
-                    const isSelected = formData.species === sp
+                  {options.species.map((sp) => {
+                    const isSelected = activeForm.species === sp
                     return (
                       <button
                         key={sp}
                         type="button"
-                        onClick={() => setFormData({ ...formData, species: sp })}
-                        className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-3 py-3 text-xs font-medium transition-all sm:flex-row sm:gap-2 ${
+                        onClick={() => updateForm({ ...activeForm, species: sp })}
+                        className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-xs font-medium transition-all ${
                           isSelected
                             ? "border-primary bg-primary text-primary-foreground font-bold shadow-sm"
                             : "border-border bg-background text-foreground hover:bg-muted"
                         }`}
                       >
-                        <div className="flex items-center gap-1.5">
-                          <Coffee className="size-3.5" />
-                          <span>{sp === "Arabica" ? "أرابيكا (Arabica)" : "روبوستا (Robusta)"}</span>
-                        </div>
-                        {sp === "Arabica" && (
-                          <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] ${
-                              isSelected
-                                ? "bg-primary-foreground/20 text-primary-foreground"
-                                : "bg-secondary text-secondary-foreground"
-                            }`}
-                          >
-                            97.9% من البيانات
-                          </span>
-                        )}
+                        <Coffee className="size-3.5" />
+                        <span dir="ltr">{sp}</span>
                       </button>
                     )
                   })}
@@ -309,15 +309,15 @@ export function PredictionStudio() {
                   </label>
                   <select
                     id="country-select"
-                    value={formData.countryOfOrigin}
+                    value={activeForm.country_of_origin}
                     onChange={(e) =>
-                      setFormData({ ...formData, countryOfOrigin: e.target.value })
+                      updateForm({ ...activeForm, country_of_origin: e.target.value })
                     }
                     className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-xs font-medium text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
                   >
-                    {ORIGIN_COUNTRIES.map((country) => (
+                    {options.countries.map((country) => (
                       <option key={country} value={country}>
-                        {COUNTRY_AR_LABELS[country] ?? country}
+                        {country}
                       </option>
                     ))}
                   </select>
@@ -333,18 +333,18 @@ export function PredictionStudio() {
                     </label>
                     <InfoTooltip
                       label="شرح السلالة النباتية"
-                      text="الصنف الوراثي لشجرة البن مثل Typica أو Bourbon أو Geisha، ويؤثر في الطابع العطري وجودة الكوب."
+                      text="الصنف الوراثي لشجرة البن، ويؤثر في الطابع العطري وجودة الكوب."
                     />
                   </div>
                   <select
                     id="variety-select"
-                    value={formData.variety}
+                    value={activeForm.variety ?? ""}
                     onChange={(e) =>
-                      setFormData({ ...formData, variety: e.target.value })
+                      updateForm({ ...activeForm, variety: e.target.value })
                     }
                     className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-xs font-medium text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
                   >
-                    {COFFEE_VARIETIES.map((variety) => (
+                    {options.varieties.map((variety) => (
                       <option key={variety} value={variety}>
                         {variety}
                       </option>
@@ -361,37 +361,26 @@ export function PredictionStudio() {
                   </label>
                   <InfoTooltip
                     label="شرح طرق المعالجة"
-                    text="المغسولة (Washed) تعطي صفاءً وحموضة واضحة، المجففة (Natural) تبرز الحلاوة الفاكهية، والعسلية (Honey) تجمع توازناً بينهما."
+                    text="طريقة معالجة ثمار القهوة بعد الحصاد وتجفيفها تؤثر مباشرةً على الحلاوة والوضوح والقوام."
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  {(
-                    [
-                      "Washed / Wet",
-                      "Natural / Dry",
-                      "Pulped Natural / Honey",
-                      "Semi-Washed",
-                    ] as const
-                  ).map((method) => {
-                    const isSelected = formData.processingMethod === method
-                    const labelObj = PROCESSING_AR_LABELS[method]
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {options.processing_methods.map((method) => {
+                    const isSelected = activeForm.processing_method === method
                     return (
                       <button
                         key={method}
                         type="button"
                         onClick={() =>
-                          setFormData({ ...formData, processingMethod: method })
+                          updateForm({ ...activeForm, processing_method: method })
                         }
-                        className={`flex flex-col items-center justify-center rounded-xl border px-2 py-2.5 text-center text-xs font-medium transition-all ${
+                        className={`flex items-center justify-center rounded-xl border px-2.5 py-2.5 text-center text-xs font-medium transition-all ${
                           isSelected
                             ? "border-primary bg-primary/12 text-primary font-bold ring-1 ring-primary/40 shadow-xs"
                             : "border-border bg-background text-foreground hover:bg-muted"
                         }`}
                       >
-                        <span className="truncate">{labelObj.title}</span>
-                        <span className="mt-0.5 text-[10px] text-muted-foreground" dir="ltr">
-                          {labelObj.subtitle}
-                        </span>
+                        <span className="truncate" dir="ltr">{method}</span>
                       </button>
                     )
                   })}
@@ -410,24 +399,26 @@ export function PredictionStudio() {
                       <span>متوسط الارتفاع عن البحر</span>
                     </label>
                     <span className="font-mono text-xs font-bold text-primary" dir="ltr">
-                      {formData.altitude} m
+                      {activeForm.altitude !== null && activeForm.altitude !== undefined
+                        ? `${activeForm.altitude} m`
+                        : "—"}
                     </span>
                   </div>
                   <input
                     id="altitude-range"
                     type="range"
-                    min="600"
-                    max="2400"
+                    min="0"
+                    max="3000"
                     step="50"
-                    value={formData.altitude}
+                    value={activeForm.altitude ?? 0}
                     onChange={(e) =>
-                      setFormData({ ...formData, altitude: Number(e.target.value) })
+                      updateForm({ ...activeForm, altitude: Number(e.target.value) })
                     }
                     className="w-full cursor-pointer accent-primary"
                   />
                   <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
-                    <span>منخفض (600م)</span>
-                    <span>مرتفع (2400م)</span>
+                    <span>منخفض</span>
+                    <span>مرتفع</span>
                   </div>
                 </div>
 
@@ -441,25 +432,26 @@ export function PredictionStudio() {
                       <span>نسبة الرطوبة</span>
                     </label>
                     <span className="font-mono text-xs font-bold text-primary" dir="ltr">
-                      {formData.moisture.toFixed(1)}%
+                      {activeForm.moisture !== null && activeForm.moisture !== undefined
+                        ? `${activeForm.moisture.toFixed(1)}%`
+                        : "—"}
                     </span>
                   </div>
                   <input
                     id="moisture-range"
                     type="range"
-                    min="8.0"
-                    max="15.0"
+                    min="0"
+                    max="20"
                     step="0.1"
-                    value={formData.moisture}
+                    value={activeForm.moisture ?? 0}
                     onChange={(e) =>
-                      setFormData({ ...formData, moisture: Number(e.target.value) })
+                      updateForm({ ...activeForm, moisture: Number(e.target.value) })
                     }
                     className="w-full cursor-pointer accent-primary"
                   />
                   <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
-                    <span>جاف (8%)</span>
-                    <span className="font-semibold text-primary">المثالي 10–12%</span>
-                    <span>رطب (15%)</span>
+                    <span>جاف</span>
+                    <span>رطب</span>
                   </div>
                 </div>
               </div>
@@ -477,12 +469,12 @@ export function PredictionStudio() {
                     id="defects-cat1"
                     type="number"
                     min="0"
-                    max="15"
-                    value={formData.category1Defects}
+                    max="50"
+                    value={activeForm.category_one_defects ?? 0}
                     onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        category1Defects: Math.max(0, Number(e.target.value)),
+                      updateForm({
+                        ...activeForm,
+                        category_one_defects: Math.max(0, Number(e.target.value)),
                       })
                     }
                     className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-xs font-medium text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
@@ -503,12 +495,12 @@ export function PredictionStudio() {
                     id="defects-cat2"
                     type="number"
                     min="0"
-                    max="25"
-                    value={formData.category2Defects}
+                    max="100"
+                    value={activeForm.category_two_defects ?? 0}
                     onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        category2Defects: Math.max(0, Number(e.target.value)),
+                      updateForm({
+                        ...activeForm,
+                        category_two_defects: Math.max(0, Number(e.target.value)),
                       })
                     }
                     className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-xs font-medium text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
@@ -523,18 +515,18 @@ export function PredictionStudio() {
               <button
                 type="button"
                 onClick={handlePredict}
-                disabled={isSimulating}
+                disabled={isPredicting}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 active:scale-[0.99] disabled:opacity-60"
               >
-                {isSimulating ? (
+                {isPredicting ? (
                   <>
                     <span className="size-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                    <span>جارٍ احتساب التقدير...</span>
+                    <span>جارٍ التحليل عبر الخادم...</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="size-4" />
-                    <span>تحديث وتقدير جودة القهوة</span>
+                    <span>تقدير جودة القهوة</span>
                     <ArrowLeft className="size-4" />
                   </>
                 )}
@@ -543,159 +535,242 @@ export function PredictionStudio() {
           </div>
         </FadeIn>
 
-        {/* Prediction Results, Breakdown & Practical Recommendations (5 Cols) */}
+        {/* Prediction Results & Recommendations Card (5 Cols) */}
         <ScaleIn delay={0.2} initialScale={0.95} duration={0.45} className="space-y-6 lg:col-span-5">
-          <div className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <span className="text-xs font-bold text-muted-foreground">
-                نتيجة التقدير التجريبي
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-foreground" dir="ltr">
-                XGBoost Regressor
-              </span>
+          {!latestResult ? (
+            <div className="flex h-full min-h-96 flex-col justify-center rounded-2xl border border-dashed border-border bg-card p-6 shadow-xs">
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Coffee className="size-6 text-primary" />
+                  </EmptyMedia>
+                  <EmptyTitle>بانتظار تحليل قهوتك</EmptyTitle>
+                  <EmptyDescription>
+                    أدخل خصائص القهوة أو اختر عينة جاهزة ثم اضغط على «تقدير جودة القهوة» للحصول على التقييم والتوصيات مباشرة من الخادم.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             </div>
-
-            {/* Quality Score Showcase */}
-            <div className="my-6 flex flex-col items-center justify-center text-center">
-              <div className="relative flex size-36 items-center justify-center rounded-full border-4 border-primary/25 bg-primary/8 p-4 shadow-inner">
-                <div className="flex flex-col items-center">
-                  <span className="font-heading text-4xl font-extrabold tracking-tight text-foreground" dir="ltr">
-                    {result.score}
-                  </span>
-                  <span className="text-xs font-medium text-muted-foreground">
-                    من 100 نقطة
-                  </span>
-                </div>
-              </div>
-
-              {/* Classification Tier Badge */}
-              <div className="mt-4 flex flex-col items-center gap-1.5">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold ${
-                    result.tier === "Specialty Grade"
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : result.tier === "Premium Grade"
-                        ? "bg-secondary text-secondary-foreground"
-                        : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  <CheckCircle2 className="size-3.5" />
-                  <span>{TIER_AR_LABELS[result.tier]}</span>
+          ) : (
+            <div className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+              <div className="flex items-center justify-between border-b border-border pb-4">
+                <span className="text-xs font-bold text-muted-foreground">
+                  نتيجة التقدير من النموذج
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  النطاق المتوقع:{" "}
-                  <strong className="text-foreground" dir="ltr">
-                    {(result.score - result.confidenceMargin).toFixed(2)} – {(result.score + result.confidenceMargin).toFixed(2)}
-                  </strong>{" "}
-                  نقطة (هامش ±1.35 MAE)
+                <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-foreground" dir="ltr">
+                  {latestResult.model_name}
                 </span>
               </div>
-            </div>
 
-            {/* SCA Coffee Grading Scale Indicator */}
-            <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-3.5 text-xs">
-              <div className="flex items-center justify-between font-semibold">
-                <span className="text-foreground">معيار التقييم العالمي (SCA)</span>
-                <span className="text-primary">المختصة ≥ 80.0</span>
-              </div>
-              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                <div className="h-full w-[70%] bg-destructive/60" title="تجارية (أقل من 75)" />
-                <div className="h-full w-[10%] bg-secondary-foreground/35" title="فاخرة (75–80)" />
-                <div className="h-full w-[20%] bg-primary" title="مختصة (80–100)" />
-              </div>
-              <div className="flex justify-between text-[11px] text-muted-foreground">
-                <span>تجارية (&lt;75)</span>
-                <span>فاخرة (75–80)</span>
-                <span className="font-semibold text-foreground">مختصة (80–100)</span>
-              </div>
-            </div>
+              {/* Quality Score Showcase */}
+              <div className="my-6 flex flex-col items-center justify-center text-center">
+                <div className="relative flex size-36 items-center justify-center rounded-full border-4 border-primary/25 bg-primary/8 p-4 shadow-inner">
+                  <div className="flex flex-col items-center">
+                    <span className="font-heading text-4xl font-extrabold tracking-tight text-foreground" dir="ltr">
+                      {latestResult.predicted_total_cup_points.toFixed(2)}
+                    </span>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      من 100 نقطة
+                    </span>
+                  </div>
+                </div>
 
-            {/* Feature Impact Breakdown */}
-            <div className="mt-6 space-y-3 border-t border-border pt-4">
-              <span className="text-xs font-bold text-foreground">
-                تفصيل تأثير العوامل المدخلة
-              </span>
-
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    أثر بلد المنشأ ({COUNTRY_AR_LABELS[formData.countryOfOrigin] ?? formData.countryOfOrigin})
+                {/* Classification Tier Badge */}
+                <div className="mt-4 flex flex-col items-center gap-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold ${
+                      latestResult.tier === "Specialty Grade"
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : latestResult.tier === "Premium Grade"
+                          ? "bg-secondary text-secondary-foreground"
+                          : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    <CheckCircle2 className="size-3.5" />
+                    <span>{TIER_AR_LABELS[latestResult.tier] ?? latestResult.tier}</span>
                   </span>
-                  <span className="font-mono font-semibold text-foreground" dir="ltr">
-                    +{result.breakdown.originBaseline}
+                  <span className="text-xs text-muted-foreground">
+                    النطاق المتوقع:{" "}
+                    <strong className="text-foreground" dir="ltr">
+                      {latestResult.expected_range.min.toFixed(2)} – {latestResult.expected_range.max.toFixed(2)}
+                    </strong>{" "}
+                    (هامش ±{latestResult.confidence_margin.toFixed(2)} MAE)
                   </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    أثر الارتفاع ({formData.altitude}م)
-                  </span>
-                  <span className="font-mono font-semibold text-foreground" dir="ltr">
-                    {result.breakdown.altitudeImpact >= 0 ? `+${result.breakdown.altitudeImpact}` : result.breakdown.altitudeImpact}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    أثر السلالة ({formData.variety})
-                  </span>
-                  <span className="font-mono font-semibold text-foreground" dir="ltr">
-                    +{result.breakdown.varietyImpact}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    أثر المعالجة ({PROCESSING_AR_LABELS[formData.processingMethod].title})
-                  </span>
-                  <span className="font-mono font-semibold text-foreground" dir="ltr">
-                    +{result.breakdown.processingImpact}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">خصم العيوب الفيزيائية</span>
-                  <span className="font-mono font-semibold text-destructive" dir="ltr">
-                    -{result.breakdown.defectsDeduction}
-                  </span>
+                  {latestResult.percentile !== null && (
+                    <span className="text-[11px] font-medium text-primary">
+                      أعلى من {latestResult.percentile.toFixed(1)}% من عينات قاعدة البيانات
+                    </span>
+                  )}
                 </div>
               </div>
-            </div>
 
-            {/* Practical Brewing & Storage Recommendations */}
-            <div className="mt-6 space-y-3 border-t border-border pt-4">
-              <div className="flex items-center gap-2">
-                <Thermometer className="size-4 text-primary" />
+              {/* Dynamic SCA Coffee Grading Scale Indicator */}
+              {statsData?.sca_thresholds && (
+                <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-3.5 text-xs">
+                  <div className="flex items-center justify-between font-semibold">
+                    <span className="text-foreground">معيار التقييم العالمي (SCA)</span>
+                    <span className="text-primary">
+                      المختصة ≥ {statsData.sca_thresholds.specialty_min}
+                    </span>
+                  </div>
+                  <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full bg-destructive/60"
+                      style={{ width: `${statsData.sca_thresholds.commercial_max}%` }}
+                    />
+                    <div
+                      className="h-full bg-secondary-foreground/35"
+                      style={{
+                        width: `${Math.max(
+                          0,
+                          statsData.sca_thresholds.specialty_min - statsData.sca_thresholds.commercial_max
+                        )}%`,
+                      }}
+                    />
+                    <div
+                      className="h-full bg-primary"
+                      style={{
+                        width: `${Math.max(0, 100 - statsData.sca_thresholds.specialty_min)}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-muted-foreground">
+                    <span>تجارية (&lt;{statsData.sca_thresholds.commercial_max})</span>
+                    <span>
+                      فاخرة ({statsData.sca_thresholds.premium_min}–{statsData.sca_thresholds.specialty_min})
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      مختصة ({statsData.sca_thresholds.specialty_min}–100)
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Dataset Comparison */}
+              <div className="mt-5 space-y-2.5 rounded-xl border border-border/80 bg-muted/20 p-3.5 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-foreground">
+                  <BarChart2 className="size-3.5 text-primary" />
+                  <span>مقارنة بمتوسطات البيانات</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    مقارنة بالمتوسط العام ({latestResult.dataset_comparison.overall_avg.toFixed(2)})
+                  </span>
+                  <span className="font-mono font-bold text-foreground" dir="ltr">
+                    {formatDelta(latestResult.dataset_comparison.delta_vs_overall)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    متوسط بلد المنشأ ({latestResult.dataset_comparison.origin_sample_count} عينة)
+                  </span>
+                  <span className="font-mono font-bold text-foreground" dir="ltr">
+                    {latestResult.dataset_comparison.origin_avg !== null &&
+                    latestResult.dataset_comparison.delta_vs_origin !== null
+                      ? `${latestResult.dataset_comparison.origin_avg.toFixed(2)} (${formatDelta(latestResult.dataset_comparison.delta_vs_origin)})`
+                      : "—"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Feature Impact Breakdown */}
+              <div className="mt-5 space-y-3 border-t border-border pt-4">
                 <span className="text-xs font-bold text-foreground">
-                  توصيات التحضير والحفظ المقترحة
+                  تفصيل تأثير العوامل المدخلة
                 </span>
+
+                <div className="space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">خط الأساس</span>
+                    <span className="font-mono font-semibold text-foreground" dir="ltr">
+                      {latestResult.breakdown.baseline_score.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">أثر النوع النباتي</span>
+                    <span className="font-mono font-semibold text-foreground" dir="ltr">
+                      {formatDelta(latestResult.breakdown.species_impact)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">أثر بلد المنشأ</span>
+                    <span className="font-mono font-semibold text-foreground" dir="ltr">
+                      {formatDelta(latestResult.breakdown.origin_impact)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">أثر السلالة</span>
+                    <span className="font-mono font-semibold text-foreground" dir="ltr">
+                      {formatDelta(latestResult.breakdown.variety_impact)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">أثر المعالجة</span>
+                    <span className="font-mono font-semibold text-foreground" dir="ltr">
+                      {formatDelta(latestResult.breakdown.processing_impact)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">خصم العيوب الفيزيائية</span>
+                    <span className="font-mono font-semibold text-destructive" dir="ltr">
+                      {latestResult.breakdown.defects_deduction > 0
+                        ? `-${latestResult.breakdown.defects_deduction.toFixed(2)}`
+                        : "0.00"}
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-2.5 rounded-xl border border-border/80 bg-secondary/35 p-3.5 text-xs leading-relaxed">
-                <div>
-                  <span className="font-semibold text-foreground">طريقة التحضير المناسبة: </span>
-                  <span className="text-muted-foreground">{guidance.brewingMethod}</span>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
-                  <span>
-                    <strong className="text-foreground">حرارة الماء:</strong>{" "}
-                    <span className="text-primary font-semibold">{guidance.waterTemp}</span>
-                  </span>
-                  <span>
-                    <strong className="text-foreground">درجة الطحن:</strong>{" "}
-                    <span className="text-muted-foreground">{guidance.grindNote}</span>
+              {/* Practical Brewing & Storage Recommendations from API */}
+              <div className="mt-5 space-y-3 border-t border-border pt-4">
+                <div className="flex items-center gap-2">
+                  <Thermometer className="size-4 text-primary" />
+                  <span className="text-xs font-bold text-foreground">
+                    توصيات التحضير والحفظ
                   </span>
                 </div>
-                <div className="flex items-start gap-2 border-t border-border/60 pt-2">
-                  <PackageCheck className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                  <span className="text-muted-foreground">{guidance.storageTip}</span>
+
+                <div className="space-y-2.5 rounded-xl border border-border/80 bg-secondary/35 p-3.5 text-xs leading-relaxed">
+                  <div>
+                    <span className="font-semibold text-foreground">طريقة التحضير المقترحة: </span>
+                    <span className="text-muted-foreground">
+                      {latestResult.recommendations.brewing_method}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                    <span>
+                      <strong className="text-foreground">حرارة الماء:</strong>{" "}
+                      <span className="font-semibold text-primary">
+                        {latestResult.recommendations.water_temp}
+                      </span>
+                    </span>
+                    <span>
+                      <strong className="text-foreground">درجة الطحن:</strong>{" "}
+                      <span className="text-muted-foreground">
+                        {latestResult.recommendations.grind_note}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2 border-t border-border/60 pt-2">
+                    <PackageCheck className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                    <span className="text-muted-foreground">
+                      {latestResult.recommendations.storage_tip}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Transparency Footnote */}
-            <div className="mt-5 border-t border-border/70 pt-3 text-[11px] leading-relaxed text-muted-foreground">
-              تنبيه: هذا الرقم تقدير تجريبي إحصائي مستند إلى بيانات تدريب تاريخية من معهد جودة القهوة (CQI)، ولا يُعد فحصاً مخبرياً معتمداً.
+              {/* Transparency Footnote */}
+              <div className="mt-5 border-t border-border/70 pt-3 text-[11px] leading-relaxed text-muted-foreground">
+                تنبيه: هذا الرقم تقدير تجريبي إحصائي مستند إلى بيانات تدريب تاريخية من معهد جودة القهوة (CQI)، ولا يُعد فحصاً مخبرياً معتمداً.
+              </div>
             </div>
-          </div>
+          )}
         </ScaleIn>
       </div>
+
+      {/* Prediction Statistics & Session Benchmarks */}
+      <PredictionStatsPanel />
     </div>
   )
 }

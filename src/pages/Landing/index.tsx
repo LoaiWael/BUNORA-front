@@ -4,7 +4,7 @@ import { LandingView } from "@/features/landing/components/LandingView"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 
 export default function LandingPage() {
-  useDocumentTitle("افهم قهوتك واكتشف جودتها")
+  useDocumentTitle()
   const location = useLocation()
 
   useEffect(() => {

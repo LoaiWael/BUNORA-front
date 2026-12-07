@@ -1,58 +1,53 @@
+import { useEffect } from "react"
 import {
   Database,
   Globe2,
   Layers,
   ShieldCheck,
   ShieldAlert,
+  Inbox,
 } from "lucide-react"
-import { DATASET_STATS, EXCLUDED_SENSORY_FEATURES } from "@/data/mock-data"
+import { toast } from "sonner"
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/animations"
-
-const SENSORY_AR_REASONS: Record<string, { title: string; reason: string }> = {
-  Aroma: { title: "الرائحة (Aroma)", reason: "تقييم حسي للرائحة بعد التحضير" },
-  Flavor: { title: "النكهة (Flavor)", reason: "الانطباع الأساسي للطعم أثناء التذوق" },
-  Aftertaste: { title: "ما بعد التذوق (Aftertaste)", reason: "استمرار النكهة الإيجابية بعد البلع" },
-  Acidity: { title: "الحموضة (Acidity)", reason: "إشراقة القهوة وتوازنها في الكوب" },
-  Body: { title: "القوام (Body)", reason: "الإحساس بثقل القهوة ولزوجتها" },
-  Balance: { title: "التوازن (Balance)", reason: "انسجام النكهة والحموضة والقوام" },
-  Uniformity: { title: "التجانس (Uniformity)", reason: "ثبات الطعم عبر عدة أكواب اختبار" },
-  "Clean Cup": { title: "نقاء الكوب (Clean Cup)", reason: "خلو الكوب من أي نكهات غير مرغوبة" },
-  Sweetness: { title: "الحلاوة (Sweetness)", reason: "امتلاء النكهة بالحلاوة الطبيعية" },
-  "Cupper Points": { title: "تقدير الخبير (Cupper Points)", reason: "التقييم الشامل من خبير التذوق" },
-}
+import { ApiErrorState } from "@/components/ui/api-error-state"
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { getApiErrorMessage } from "@/lib/api-error"
+import { useGetDatasetOverviewQuery } from "../api/datasetApi"
+import { DatasetExplorerSkeleton } from "./DatasetExplorerSkeleton"
+import { DatasetSamplesSection } from "./DatasetSamplesSection"
 
 export function DatasetExplorer() {
-  const topOrigins = [
-    { country: "إثيوبيا (Ethiopia)", count: 182, avgScore: 84.7, region: "شرق أفريقيا" },
-    { country: "كولومبيا (Colombia)", count: 215, avgScore: 83.8, region: "أمريكا الجنوبية" },
-    { country: "غواتيمالا (Guatemala)", count: 174, avgScore: 83.1, region: "أمريكا الوسطى" },
-    { country: "كوستاريكا (Costa Rica)", count: 98, avgScore: 83.5, region: "أمريكا الوسطى" },
-    { country: "البرازيل (Brazil)", count: 142, avgScore: 82.2, region: "أمريكا الجنوبية" },
-    { country: "المكسيك (Mexico)", count: 110, avgScore: 81.6, region: "أمريكا الشمالية" },
-  ]
+  const { data, isLoading, isFetching, isError, error, refetch } = useGetDatasetOverviewQuery(8)
 
-  const processingBreakdown = [
-    {
-      method: "المعالجة المغسولة (Washed / Wet)",
-      percentage: 68,
-      description: "تُزال الطبقة الهلامية بالغسل والتخمير المائي؛ فتمنح كوباً صافياً وإشراقة واضحة.",
-    },
-    {
-      method: "المعالجة المجففة (Natural / Dry)",
-      percentage: 21,
-      description: "تُجفف حبات الكرز كاملة تحت الشمس؛ فتعطي حلاوة فاكهية غنية وقواماً ممتلئاً.",
-    },
-    {
-      method: "المعالجة العسلية (Honey)",
-      percentage: 7,
-      description: "يُزال القشر الخارجي مع إبقاء جزء من الطبقة السكرية أثناء التجفيف لتوازن مميز.",
-    },
-    {
-      method: "شبه المغسولة (Semi-Washed)",
-      percentage: 4,
-      description: "أسلوب تقليدي شائع في إندونيسيا يمنح قواماً ثقيلاً ونكهات دافئة.",
-    },
-  ]
+  useEffect(() => {
+    if (isError && error) {
+      toast.error(getApiErrorMessage(error, "تعذر تحميل إحصائيات قاعدة البيانات"))
+    }
+  }, [isError, error])
+
+  if (isLoading) {
+    return <DatasetExplorerSkeleton />
+  }
+
+  if (isError || !data) {
+    return (
+      <div className="py-10">
+        <ApiErrorState
+          title="تعذر تحميل بيانات CQI"
+          message={getApiErrorMessage(error)}
+          onRetry={() => refetch()}
+          isRetrying={isFetching}
+        />
+      </div>
+    )
+  }
+
+  const {
+    stats,
+    excluded_sensory_features: excludedFeatures,
+    top_origins: topOrigins,
+    processing_breakdown: processingBreakdown,
+  } = data
 
   return (
     <div className="space-y-10 py-8">
@@ -77,7 +72,7 @@ export function DatasetExplorer() {
         <StaggerItem className="rounded-2xl border border-border bg-card p-4 shadow-xs">
           <span className="text-xs text-muted-foreground">إجمالي العينات</span>
           <div className="mt-1 font-mono text-2xl font-bold text-foreground">
-            {DATASET_STATS.totalRecords}
+            {stats.total_records}
           </div>
           <span className="text-[11px] text-muted-foreground">تقييم تاريخي مسجل</span>
         </StaggerItem>
@@ -85,41 +80,51 @@ export function DatasetExplorer() {
         <StaggerItem className="rounded-2xl border border-border bg-card p-4 shadow-xs">
           <span className="text-xs text-muted-foreground">بن Arabica</span>
           <div className="mt-1 font-mono text-2xl font-bold text-foreground">
-            {DATASET_STATS.arabicaCount}
+            {stats.arabica_count}
           </div>
-          <span className="text-[11px] font-semibold text-primary">97.9% من البيانات</span>
+          <span className="text-[11px] font-semibold text-primary">
+            {stats.arabica_percentage.toFixed(1)}% من البيانات
+          </span>
         </StaggerItem>
 
         <StaggerItem className="rounded-2xl border border-border bg-card p-4 shadow-xs">
           <span className="text-xs text-muted-foreground">بن Robusta</span>
           <div className="mt-1 font-mono text-2xl font-bold text-foreground">
-            {DATASET_STATS.robustaCount}
+            {stats.robusta_count}
           </div>
-          <span className="text-[11px] text-muted-foreground">2.1% من البيانات</span>
+          <span className="text-[11px] text-muted-foreground">
+            {stats.robusta_percentage.toFixed(1)}% من البيانات
+          </span>
         </StaggerItem>
 
         <StaggerItem className="rounded-2xl border border-border bg-card p-4 shadow-xs">
           <span className="text-xs text-muted-foreground">دول المنشأ</span>
           <div className="mt-1 font-mono text-2xl font-bold text-foreground">
-            {DATASET_STATS.originCount}
+            {stats.origin_count}
           </div>
-          <span className="text-[11px] text-muted-foreground">عبر 4 قارات</span>
+          <span className="text-[11px] text-muted-foreground">
+            {stats.variety_count} سلالة نباتية
+          </span>
         </StaggerItem>
 
         <StaggerItem className="rounded-2xl border border-border bg-card p-4 shadow-xs">
           <span className="text-xs text-muted-foreground">متوسط التقييم</span>
           <div className="mt-1 font-mono text-2xl font-bold text-foreground">
-            {DATASET_STATS.averageCupScore}
+            {stats.average_cup_score.toFixed(2)}
           </div>
-          <span className="text-[11px] font-medium text-secondary-foreground">ضمن الفئة المختصة</span>
+          <span className="text-[11px] font-medium text-secondary-foreground">
+            الوسيط: {stats.median_cup_score.toFixed(2)}
+          </span>
         </StaggerItem>
 
         <StaggerItem className="rounded-2xl border border-border bg-card p-4 shadow-xs">
           <span className="text-xs text-muted-foreground">نطاق الدرجات</span>
           <div className="mt-1 font-mono text-2xl font-bold text-foreground" dir="ltr">
-            {DATASET_STATS.minCupScore}–{DATASET_STATS.maxCupScore}
+            {stats.min_cup_score.toFixed(1)}–{stats.max_cup_score.toFixed(1)}
           </div>
-          <span className="text-[11px] text-muted-foreground">مدى النقاط</span>
+          <span className="text-[11px] text-muted-foreground">
+            {stats.processing_methods_count} طرق معالجة
+          </span>
         </StaggerItem>
       </StaggerContainer>
 
@@ -130,18 +135,26 @@ export function DatasetExplorer() {
             <div className="flex items-center gap-2">
               <ShieldAlert className="size-5 text-destructive" />
               <h2 className="font-heading text-base font-bold text-foreground">
-                الخصائص الحسية المستبعدة لمنع تسرب الهدف
+                الخصائص الحسية المستبعدة لمنع تسرب الهدف ({excludedFeatures.length})
               </h2>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              لأن درجة <code className="font-mono text-foreground" dir="ltr">Total.Cup.Points</code> هي مجموع درجات التذوق الحسي العشر، فإن إدخالها في التدريب يعطي دقة مضللة. لذلك تستبعد بُنورا هذه الأعمدة العشرة بالكامل لتحاكي التقييم الحقيقي قبل تحضير القهوة.
+              لأن درجة <code className="font-mono text-foreground" dir="ltr">Total.Cup.Points</code> هي مجموع درجات التذوق الحسي، تستبعد بُنورا هذه الأعمدة بالكامل لتحاكي التقييم الحقيقي قبل تحضير القهوة.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {EXCLUDED_SENSORY_FEATURES.map((feat) => {
-              const info = SENSORY_AR_REASONS[feat.name]
-              return (
+          {excludedFeatures.length === 0 ? (
+            <Empty className="border border-border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Inbox className="size-5 text-muted-foreground" />
+                </EmptyMedia>
+                <EmptyTitle>لا توجد خصائص مستبعدة مسجلة</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {excludedFeatures.map((feat) => (
                 <div
                   key={feat.name}
                   className="flex flex-col justify-between rounded-xl border border-border bg-muted/30 p-3.5 text-xs"
@@ -149,14 +162,17 @@ export function DatasetExplorer() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-foreground">
-                        {info?.title ?? feat.name}
+                        {feat.title_ar}
                       </span>
                       <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-bold text-destructive">
                         مستبعد
                       </span>
                     </div>
+                    <div className="mt-0.5 font-mono text-[10px] text-muted-foreground" dir="ltr">
+                      {feat.name}
+                    </div>
                     <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-                      {info?.reason ?? feat.reason}
+                      {feat.reason_ar || feat.reason}
                     </p>
                   </div>
                   <div className="mt-3 flex items-center gap-1 text-[10px] text-muted-foreground">
@@ -164,9 +180,9 @@ export function DatasetExplorer() {
                     <span>تقييم لاحق للتذوق</span>
                   </div>
                 </div>
-              )
-            })}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </FadeIn>
 
@@ -185,29 +201,42 @@ export function DatasetExplorer() {
             </span>
           </div>
 
-          <div className="space-y-3">
-            {topOrigins.map((orig) => (
-              <div
-                key={orig.country}
-                className="flex items-center justify-between rounded-xl border border-border p-3.5 text-xs"
-              >
-                <div>
-                  <div className="font-bold text-foreground">{orig.country}</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {orig.region} • {orig.count} عينة
+          {topOrigins.length === 0 ? (
+            <Empty className="border border-border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Inbox className="size-5 text-muted-foreground" />
+                </EmptyMedia>
+                <EmptyTitle>لا توجد بيانات دول منشأ</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div className="space-y-3">
+              {topOrigins.map((orig) => (
+                <div
+                  key={orig.country}
+                  className="flex items-center justify-between rounded-xl border border-border p-3.5 text-xs"
+                >
+                  <div>
+                    <div className="font-bold text-foreground" dir="ltr">
+                      {orig.country}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {orig.count} عينة مسجلة
+                    </div>
+                  </div>
+                  <div className="text-end">
+                    <div className="font-mono font-bold text-foreground">
+                      {orig.avg_score.toFixed(2)} نقطة
+                    </div>
+                    <span className="text-[10px] font-medium text-primary">
+                      متوسط تقييم الكوب
+                    </span>
                   </div>
                 </div>
-                <div className="text-end">
-                  <div className="font-mono font-bold text-foreground">
-                    {orig.avgScore} نقطة
-                  </div>
-                  <span className="text-[10px] font-medium text-primary">
-                    متوسط تقييم الكوب
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </StaggerItem>
 
         <StaggerItem className="rounded-2xl border border-border bg-card p-6 shadow-xs">
@@ -219,36 +248,57 @@ export function DatasetExplorer() {
               </h2>
             </div>
             <span className="text-xs text-muted-foreground">
-              النسبة والخصائص
+              النسبة ومتوسط الدرجة
             </span>
           </div>
 
-          <div className="space-y-3">
-            {processingBreakdown.map((pm) => (
-              <div
-                key={pm.method}
-                className="space-y-2 rounded-xl border border-border p-3.5 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-foreground">{pm.method}</span>
-                  <span className="font-mono font-bold text-primary" dir="ltr">
-                    {pm.percentage}%
-                  </span>
+          {processingBreakdown.length === 0 ? (
+            <Empty className="border border-border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Inbox className="size-5 text-muted-foreground" />
+                </EmptyMedia>
+                <EmptyTitle>لا توجد بيانات طرق معالجة</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div className="space-y-3">
+              {processingBreakdown.map((pm) => (
+                <div
+                  key={pm.method}
+                  className="space-y-2 rounded-xl border border-border p-3.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-foreground" dir="ltr">
+                      {pm.method}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-muted-foreground">
+                        {pm.count} عينة • متوسط {pm.avg_score.toFixed(2)}
+                      </span>
+                      <span className="font-mono font-bold text-primary" dir="ltr">
+                        {pm.percentage.toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    {pm.description_ar}
+                  </p>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${Math.min(100, Math.max(0, pm.percentage))}%` }}
+                    />
+                  </div>
                 </div>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  {pm.description}
-                </p>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-primary"
-                    style={{ width: `${pm.percentage}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </StaggerItem>
       </StaggerContainer>
+
+      {/* Paginated & Filterable Sample Records Table */}
+      <DatasetSamplesSection />
     </div>
   )
 }

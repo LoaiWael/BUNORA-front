@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import { Outlet } from "react-router"
+import { Toaster } from "sonner"
 import { Navbar } from "@/components/layout/Navbar"
 import { Footer } from "@/components/layout/Footer"
 
@@ -28,6 +29,8 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <Toaster dir="rtl" position="top-center" richColors />
+
       <Navbar isDark={isDark} toggleTheme={toggleTheme} />
 
       <main className="flex-1">

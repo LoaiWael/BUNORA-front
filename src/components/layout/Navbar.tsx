@@ -48,28 +48,29 @@ export function Navbar({ isDark, toggleTheme }: NavbarProps) {
         <Link
           to="/"
           viewTransition
-          className="flex items-center gap-2.5 text-start transition-opacity hover:opacity-90"
-          onClick={() => setMobileMenuOpen(false)}
+          aria-label="العودة إلى الصفحة الرئيسية - شعار بونورا"
+          className="group/brand flex items-center gap-3 rounded-xl text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          onClick={() => {
+            setMobileMenuOpen(false)
+            window.scrollTo({ top: 0, behavior: "smooth" })
+          }}
         >
-          <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card p-1 shadow-xs">
+          <div className="flex h-9 aspect-3/2 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-(--logo-surface) shadow-xs transition-all duration-200 group-hover/brand:scale-[1.03] group-hover/brand:shadow-sm sm:h-11">
             <img
-              src="/logo.png"
-              alt="شعار منصة بُنورا"
+              src="/images/bunora-logo.png"
+              alt="شعار بونورا"
               className="size-full object-contain"
-              width={40}
-              height={40}
+              width={66}
+              height={44}
+              loading="eager"
+              decoding="async"
             />
           </div>
-          <div className="leading-tight">
-            <div className="flex items-center gap-1.5">
-              <span className="font-heading text-lg font-extrabold tracking-tight text-foreground">
-                بُنورا
-              </span>
-              <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-                BUNORA
-              </span>
-            </div>
-            <p className="hidden text-[11px] text-muted-foreground sm:block">
+          <div className="hidden leading-tight sm:block">
+            <span className="inline-block rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-secondary-foreground">
+              BUNORA
+            </span>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
               منصة ذكاء القهوة وجودة الكوب
             </p>
           </div>

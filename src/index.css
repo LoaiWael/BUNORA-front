@@ -41,6 +41,7 @@
   --border: oklch(0.882 0.022 68);
   --input: oklch(0.858 0.024 68);
   --ring: oklch(0.54 0.13 44);
+  --logo-surface: oklch(0.948 0.028 74);
 
   /* Warm Coffee & Botanical Chart Palette */
   --chart-1: oklch(0.505 0.142 42);
