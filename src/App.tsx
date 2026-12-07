@@ -1,8 +1,12 @@
-import { useState, useEffect } from "react"
+import { lazy, Suspense, useState, useEffect } from "react"
 import { Outlet } from "react-router"
 import { Toaster } from "sonner"
 import { Navbar } from "@/components/layout/Navbar"
 import { Footer } from "@/components/layout/Footer"
+
+const ThemedSplashCursor = lazy(
+  () => import("@/components/effects/themed-splash-cursor")
+)
 
 export default function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -38,6 +42,10 @@ export default function App() {
       </main>
 
       <Footer />
+
+      <Suspense fallback={null}>
+        <ThemedSplashCursor isDark={isDark} />
+      </Suspense>
     </div>
   )
 }

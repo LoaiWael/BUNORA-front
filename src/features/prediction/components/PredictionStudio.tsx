@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner"
 import { FadeIn, ScaleIn } from "@/components/animations"
 import { ApiErrorState } from "@/components/ui/api-error-state"
+import { ComboboxField } from "@/components/ui/combobox-field"
 import {
   Tooltip,
   TooltipContent,
@@ -88,6 +89,7 @@ export function PredictionStudio() {
   const [predictQuality, { isLoading: isPredicting }] = usePredictQualityMutation()
 
   const [formData, setFormData] = useState<PredictRequest | null>(lastInput)
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false)
 
   useEffect(() => {
     if (isOptionsError && optionsError) {
@@ -156,6 +158,11 @@ export function PredictionStudio() {
   }
 
   const handlePredict = async () => {
+    setHasAttemptedSubmit(true)
+    if (!activeForm.species.trim() || !activeForm.country_of_origin.trim()) {
+      toast.error("يرجى اختيار الحقول المطلوبة قبل تحليل القهوة")
+      return
+    }
     try {
       const response = await predictQuality(activeForm).unwrap()
       dispatch(setPredictionResult({ result: response, input: activeForm }))
@@ -264,68 +271,73 @@ export function PredictionStudio() {
             </div>
 
             <div className="space-y-6">
-              {/* Species Selection */}
-              <div>
-                <div className="mb-2 flex items-center gap-1.5">
-                  <label className="text-xs font-bold text-foreground">
-                    النوع النباتي (<code className="font-mono text-muted-foreground" dir="ltr">Species</code>)
-                  </label>
-                  <InfoTooltip
-                    label="شرح النوع النباتي"
-                    text="Arabica: سلالة مرتفعة النمو بنكهات عطرية وحموضة لطيفة. Robusta: أكثر مرارة وكثافة وتحتوي على كافيين أعلى."
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {options.species.map((sp) => {
-                    const isSelected = activeForm.species === sp
-                    return (
-                      <button
-                        key={sp}
-                        type="button"
-                        onClick={() => updateForm({ ...activeForm, species: sp })}
-                        className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-xs font-medium transition-all ${
-                          isSelected
-                            ? "border-primary bg-primary text-primary-foreground font-bold shadow-sm"
-                            : "border-border bg-background text-foreground hover:bg-muted"
-                        }`}
-                      >
-                        <Coffee className="size-3.5" />
-                        <span dir="ltr">{sp}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Country of Origin & Variety Row */}
+              {/* Species & Country of Origin Row */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
+                  <div className="mb-1.5 flex items-center gap-1.5">
+                    <label
+                      htmlFor="species-combobox"
+                      className="text-xs font-bold text-foreground"
+                    >
+                      النوع النباتي (<code className="font-mono text-muted-foreground" dir="ltr">Species</code>)
+                    </label>
+                    <InfoTooltip
+                      label="شرح النوع النباتي"
+                      text="Arabica: سلالة مرتفعة النمو بنكهات عطرية وحموضة لطيفة. Robusta: أكثر مرارة وكثافة وتحتوي على كافيين أعلى."
+                    />
+                  </div>
+                  <ComboboxField
+                    id="species-combobox"
+                    name="species"
+                    items={options.species}
+                    value={activeForm.species || null}
+                    onValueChange={(val) =>
+                      updateForm({ ...activeForm, species: val ?? "" })
+                    }
+                    placeholder="اختر النوع"
+                    aria-invalid={hasAttemptedSubmit && !activeForm.species.trim()}
+                  />
+                  {hasAttemptedSubmit && !activeForm.species.trim() && (
+                    <p className="mt-1 text-[11px] font-medium text-destructive">
+                      يرجى اختيار النوع النباتي
+                    </p>
+                  )}
+                </div>
+
+                <div>
                   <label
-                    htmlFor="country-select"
+                    htmlFor="country-combobox"
                     className="mb-1.5 block text-xs font-bold text-foreground"
                   >
                     بلد المنشأ (<code className="font-mono text-muted-foreground" dir="ltr">Country.of.Origin</code>)
                   </label>
-                  <select
-                    id="country-select"
-                    value={activeForm.country_of_origin}
-                    onChange={(e) =>
-                      updateForm({ ...activeForm, country_of_origin: e.target.value })
+                  <ComboboxField
+                    id="country-combobox"
+                    name="country_of_origin"
+                    items={options.countries}
+                    value={activeForm.country_of_origin || null}
+                    onValueChange={(val) =>
+                      updateForm({ ...activeForm, country_of_origin: val ?? "" })
                     }
-                    className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-xs font-medium text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
-                  >
-                    {options.countries.map((country) => (
-                      <option key={country} value={country}>
-                        {country}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="اختر بلد المنشأ"
+                    aria-invalid={
+                      hasAttemptedSubmit && !activeForm.country_of_origin.trim()
+                    }
+                  />
+                  {hasAttemptedSubmit && !activeForm.country_of_origin.trim() && (
+                    <p className="mt-1 text-[11px] font-medium text-destructive">
+                      يرجى اختيار بلد المنشأ
+                    </p>
+                  )}
                 </div>
+              </div>
 
+              {/* Variety & Processing Method Row */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <div className="mb-1.5 flex items-center gap-1.5">
                     <label
-                      htmlFor="variety-select"
+                      htmlFor="variety-combobox"
                       className="text-xs font-bold text-foreground"
                     >
                       السلالة النباتية (<code className="font-mono text-muted-foreground" dir="ltr">Variety</code>)
@@ -335,54 +347,43 @@ export function PredictionStudio() {
                       text="الصنف الوراثي لشجرة البن، ويؤثر في الطابع العطري وجودة الكوب."
                     />
                   </div>
-                  <select
-                    id="variety-select"
-                    value={activeForm.variety ?? ""}
-                    onChange={(e) =>
-                      updateForm({ ...activeForm, variety: e.target.value })
+                  <ComboboxField
+                    id="variety-combobox"
+                    name="variety"
+                    items={options.varieties}
+                    value={activeForm.variety || null}
+                    onValueChange={(val) =>
+                      updateForm({ ...activeForm, variety: val ?? "" })
                     }
-                    className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-xs font-medium text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/30"
-                  >
-                    {options.varieties.map((variety) => (
-                      <option key={variety} value={variety}>
-                        {variety}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Processing Method */}
-              <div>
-                <div className="mb-2 flex items-center gap-1.5">
-                  <label className="text-xs font-bold text-foreground">
-                    طريقة المعالجة (<code className="font-mono text-muted-foreground" dir="ltr">Processing.Method</code>)
-                  </label>
-                  <InfoTooltip
-                    label="شرح طرق المعالجة"
-                    text="طريقة معالجة ثمار القهوة بعد الحصاد وتجفيفها تؤثر مباشرةً على الحلاوة والوضوح والقوام."
+                    placeholder="اختر الصنف"
+                    showClear
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {options.processing_methods.map((method) => {
-                    const isSelected = activeForm.processing_method === method
-                    return (
-                      <button
-                        key={method}
-                        type="button"
-                        onClick={() =>
-                          updateForm({ ...activeForm, processing_method: method })
-                        }
-                        className={`flex items-center justify-center rounded-xl border px-2.5 py-2.5 text-center text-xs font-medium transition-all ${
-                          isSelected
-                            ? "border-primary bg-primary/12 text-primary font-bold ring-1 ring-primary/40 shadow-xs"
-                            : "border-border bg-background text-foreground hover:bg-muted"
-                        }`}
-                      >
-                        <span className="truncate" dir="ltr">{method}</span>
-                      </button>
-                    )
-                  })}
+
+                <div>
+                  <div className="mb-1.5 flex items-center gap-1.5">
+                    <label
+                      htmlFor="processing-method-combobox"
+                      className="text-xs font-bold text-foreground"
+                    >
+                      طريقة المعالجة (<code className="font-mono text-muted-foreground" dir="ltr">Processing.Method</code>)
+                    </label>
+                    <InfoTooltip
+                      label="شرح طرق المعالجة"
+                      text="طريقة معالجة ثمار القهوة بعد الحصاد وتجفيفها تؤثر مباشرةً على الحلاوة والوضوح والقوام."
+                    />
+                  </div>
+                  <ComboboxField
+                    id="processing-method-combobox"
+                    name="processing_method"
+                    items={options.processing_methods}
+                    value={activeForm.processing_method || null}
+                    onValueChange={(val) =>
+                      updateForm({ ...activeForm, processing_method: val ?? "" })
+                    }
+                    placeholder="اختر طريقة المعالجة"
+                    showClear
+                  />
                 </div>
               </div>
 
