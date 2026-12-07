@@ -37,7 +37,7 @@ export default function App() {
 
       <Navbar isDark={isDark} toggleTheme={toggleTheme} />
 
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-clip">
         <Outlet />
       </main>
 

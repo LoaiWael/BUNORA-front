@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, NavLink, useLocation } from "react-router"
 import {
   Coffee,
@@ -38,11 +38,62 @@ const PAGE_LINKS = [
 
 export function Navbar({ isDark, toggleTheme }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [heroScrollState, setHeroScrollState] = useState<{
+    pastHero: boolean
+    overPhoto: boolean
+  }>({ pastHero: false, overPhoto: false })
   const location = useLocation()
   const isLanding = location.pathname === "/"
 
+  useEffect(() => {
+    if (!isLanding) {
+      return
+    }
+
+    const syncScrollState = () => {
+      const heroEl = document.getElementById("hero-section")
+      if (!heroEl) {
+        setHeroScrollState({
+          pastHero: window.scrollY > window.innerHeight * 1.4,
+          overPhoto: window.scrollY > window.innerHeight * 0.65,
+        })
+        return
+      }
+      const rect = heroEl.getBoundingClientRect()
+      const pastHero = rect.bottom <= 72
+      const reducedOrFullScreen = heroEl.offsetHeight <= window.innerHeight * 1.15
+      const overPhoto = !pastHero && (reducedOrFullScreen || window.scrollY > window.innerHeight * 0.65)
+      setHeroScrollState((prev) =>
+        prev.pastHero === pastHero && prev.overPhoto === overPhoto
+          ? prev
+          : { pastHero, overPhoto }
+      )
+    }
+
+    syncScrollState()
+    window.addEventListener("scroll", syncScrollState, { passive: true })
+    window.addEventListener("resize", syncScrollState)
+    return () => {
+      window.removeEventListener("scroll", syncScrollState)
+      window.removeEventListener("resize", syncScrollState)
+    }
+  }, [isLanding])
+
+  const useSolidSurface = !isLanding || heroScrollState.pastHero || mobileMenuOpen
+  const overDarkHeroPhoto = isLanding && !useSolidSurface && heroScrollState.overPhoto
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/85 backdrop-blur-md">
+    <header
+      className={`${
+        isLanding ? "fixed inset-x-0 top-0" : "sticky top-0"
+      } z-40 w-full transition-[background-color,border-color,backdrop-filter] duration-300 ${
+        useSolidSurface
+          ? "border-b border-border/80 bg-background/85 backdrop-blur-md"
+          : overDarkHeroPhoto
+            ? "border-b border-transparent bg-gradient-to-b from-hero-scrim/65 via-hero-scrim/25 to-transparent"
+            : "border-b border-transparent bg-transparent"
+      }`}
+    >
       <div className="page-shell flex h-16 items-center justify-between gap-3">
         {/* Brand Logo (Start in RTL) */}
         <Link
@@ -55,11 +106,15 @@ export function Navbar({ isDark, toggleTheme }: NavbarProps) {
             window.scrollTo({ top: 0, behavior: "smooth" })
           }}
         >
-          <div className="flex h-9 aspect-3/2 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-(--logo-surface) shadow-xs transition-all duration-200 group-hover/brand:scale-[1.03] group-hover/brand:shadow-sm sm:h-11">
+          <div className="flex h-9 aspect-3/2 shrink-0 items-center justify-center transition-transform duration-200 group-hover/brand:scale-[1.03] sm:h-11">
             <img
               src="/images/bunora-logo.png"
               alt="شعار بونورا"
-              className="size-full object-contain"
+              className={`size-full object-contain transition-all duration-300 ${
+                overDarkHeroPhoto
+                  ? "mix-blend-normal brightness-125 drop-shadow-[0_1px_8px_var(--hero-text)]"
+                  : "mix-blend-multiply dark:rounded-lg dark:mix-blend-normal"
+              }`}
               width={66}
               height={44}
               loading="eager"
@@ -67,12 +122,12 @@ export function Navbar({ isDark, toggleTheme }: NavbarProps) {
             />
           </div>
           <div className="hidden leading-tight sm:block">
-            <span className="inline-block rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-secondary-foreground">
+            {/* <span className="inline-block rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-secondary-foreground">
               BUNORA
             </span>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               منصة ذكاء القهوة وجودة الكوب
-            </p>
+            </p> */}
           </div>
         </Link>
 
@@ -86,7 +141,11 @@ export function Navbar({ isDark, toggleTheme }: NavbarProps) {
               <a
                 key={item.hash}
                 href={item.hash}
-                className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  overDarkHeroPhoto
+                    ? "text-hero-text/85 hover:bg-hero-text/15 hover:text-hero-text"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
               >
                 {item.label}
               </a>
@@ -102,7 +161,12 @@ export function Navbar({ isDark, toggleTheme }: NavbarProps) {
             )
           )}
 
-          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          <span
+            className={`mx-1 h-4 w-px transition-colors ${
+              overDarkHeroPhoto ? "bg-hero-text/30" : "bg-border"
+            }`}
+            aria-hidden="true"
+          />
 
           {PAGE_LINKS.map((item) => (
             <NavLink
@@ -110,9 +174,10 @@ export function Navbar({ isDark, toggleTheme }: NavbarProps) {
               to={item.path}
               viewTransition
               className={({ isActive }) =>
-                `rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  isActive
-                    ? "bg-secondary text-secondary-foreground font-semibold"
+                `rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${isActive
+                  ? "bg-secondary text-secondary-foreground font-semibold"
+                  : overDarkHeroPhoto
+                    ? "text-hero-text/85 hover:bg-hero-text/15 hover:text-hero-text"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`
               }
@@ -130,7 +195,11 @@ export function Navbar({ isDark, toggleTheme }: NavbarProps) {
                 type="button"
                 onClick={toggleTheme}
                 aria-label={isDark ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي"}
-                className="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted"
+                className={`flex size-9 items-center justify-center rounded-lg border transition-colors ${
+                  overDarkHeroPhoto
+                    ? "border-hero-text/25 bg-hero-scrim/45 text-hero-text hover:bg-hero-scrim/65"
+                    : "border-border bg-card text-foreground hover:bg-muted"
+                }`}
               >
                 {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
               </TooltipTrigger>
@@ -155,7 +224,11 @@ export function Navbar({ isDark, toggleTheme }: NavbarProps) {
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label={mobileMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
             aria-expanded={mobileMenuOpen}
-            className="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted lg:hidden"
+            className={`flex size-9 items-center justify-center rounded-lg border transition-colors lg:hidden ${
+              overDarkHeroPhoto
+                ? "border-hero-text/25 bg-hero-scrim/45 text-hero-text hover:bg-hero-scrim/65"
+                : "border-border bg-card text-foreground hover:bg-muted"
+            }`}
           >
             {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -201,10 +274,9 @@ export function Navbar({ isDark, toggleTheme }: NavbarProps) {
                     viewTransition
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
-                      `flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                        isActive
-                          ? "border-primary bg-primary/10 text-primary font-semibold"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      `flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${isActive
+                        ? "border-primary bg-primary/10 text-primary font-semibold"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
                       }`
                     }
                   >

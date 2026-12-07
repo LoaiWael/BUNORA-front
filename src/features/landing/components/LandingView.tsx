@@ -2,11 +2,9 @@ import { Link } from "react-router"
 import {
   ArrowLeft,
   Coffee,
-  Sparkles,
   HelpCircle,
   FlaskConical,
   BookOpen,
-  CheckCircle2,
   Globe2,
   Sprout,
   Layers,
@@ -16,14 +14,15 @@ import {
   Compass,
   Thermometer,
 } from "lucide-react"
-import heroCoffeeImg from "@/assets/images/hero-coffee.jpg"
+import heroCoffeeImg from "@/assets/images/hero-coffee-expand.jpg"
 import roastLevelsImg from "@/assets/images/roast-levels.jpg"
 import coffeeOriginFarmImg from "@/assets/images/coffee-origin-farm.jpg"
 import coffeeBrewingImg from "@/assets/images/coffee-brewing.jpg"
+import { Button } from "@/components/ui/button"
+import ScrollExpand from "@/components/ui/scroll-expand"
+import { useEffectPreferences } from "@/hooks/use-effect-preferences"
 import {
   FadeIn,
-  Float,
-  ScaleIn,
   StaggerContainer,
   StaggerItem,
 } from "@/components/animations"
@@ -122,125 +121,73 @@ const INPUT_FEATURES = [
 ]
 
 export function LandingView() {
+  const { prefersReducedMotion } = useEffectPreferences()
+
   return (
     <div className="flex flex-col">
       {/* 1 & 2. Hero Section */}
-      <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-secondary/35 via-background to-background py-12 sm:py-16 lg:py-24">
-        {/* Subtle decorative warm glow using CSS semantic tokens */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 start-1/4 size-96 rounded-full bg-primary/8 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 end-1/4 size-80 rounded-full bg-secondary/70 blur-3xl"
-        />
+      <section id="hero-section" aria-label="واجهة المنصة الترحيبية" className="relative">
+        <ScrollExpand
+          src={heroCoffeeImg}
+          mediaType="image"
+          alt="فنجان قهوة دافئ تحيط به حبوب قهوة محمّصة"
+          title="BUNORA"
+          scrollHint="مرّر للأسفل لاكتشاف قهوتك"
+          startWidth={36}
+          startHeight={50}
+          startRadius={24}
+          endRadius={0}
+          mediaZoom={1.32}
+          scrollDistance={prefersReducedMotion ? 0 : 1.2}
+          holdDistance={prefersReducedMotion ? 0 : 0.3}
+          smoothing={0.1}
+          overlayScrim={0.62}
+          useWindowScroll
+          enabled={!prefersReducedMotion}
+        >
+          <div className="mx-auto max-w-3xl space-y-5">
+            <h1
+              className="font-heading text-3xl font-extrabold leading-[1.35] tracking-normal text-hero-text sm:text-4xl lg:text-5xl"
+              style={{
+                textShadow:
+                  "0 2px 24px color-mix(in oklch, var(--hero-scrim) 70%, transparent)",
+              }}
+            >
+              افهم قهوتك. اكتشف جودتها. حضّرها بشكل أفضل.
+            </h1>
 
-        <div className="page-shell relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Hero Copy */}
-          <div className="space-y-6 lg:col-span-6">
-            <FadeIn direction="up" delay={0.04} duration={0.45}>
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/90 px-3.5 py-1.5 text-xs font-semibold text-secondary-foreground shadow-xs">
-                <Sparkles className="size-3.5 text-primary" />
-                <span>منصة ذكاء القهوة وتقدير الجودة قبل التذوق</span>
-              </div>
-            </FadeIn>
+            <p
+              className="mx-auto max-w-2xl text-base leading-relaxed text-hero-text/90 sm:text-lg"
+              style={{
+                textShadow:
+                  "0 1px 16px color-mix(in oklch, var(--hero-scrim) 70%, transparent)",
+              }}
+            >
+              تساعدك منصة <strong className="font-semibold text-hero-text">بُنورا</strong> على فهم جودة حبوب القهوة قبل التحضير انطلاقاً من بياناتها الأساسية، وتقدّم لك توصيات عملية للتحضير والحفظ تناسب خصائص قهوتك.
+            </p>
 
-            <FadeIn direction="up" delay={0.1} duration={0.5}>
-              <h1 className="font-heading text-3xl font-extrabold leading-[1.3] tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-                افهم قهوتك.
-                <br />
-                <span className="text-primary">اكتشف جودتها.</span>
-                <br />
-                حضّرها بشكل أفضل.
-              </h1>
-            </FadeIn>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Button
+                variant="default"
+                size="lg"
+                nativeButton={false}
+                render={<Link to="/predict" viewTransition />}
+                className="h-12 gap-2.5 rounded-xl px-7 text-sm font-bold shadow-lg hover:shadow-xl active:scale-[0.98]"
+              >
+                <Coffee className="size-4" />
+                <span>ابدأ تحليل قهوتك</span>
+                <ArrowLeft className="size-4" />
+              </Button>
 
-            <FadeIn direction="up" delay={0.16} duration={0.5}>
-              <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                تساعدك منصة <strong className="font-semibold text-foreground">بُنورا</strong> على تحويل المعلومات المكتوبة على عبوة القهوة إلى تقدير واضح لجودة الكوب، إلى جانب توصيات عملية للتحضير والحفظ تناسب خصائص الحبوب.
-              </p>
-            </FadeIn>
-
-            <FadeIn direction="up" delay={0.22} duration={0.5}>
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  to="/predict"
-                  viewTransition
-                  className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-md transition-all hover:bg-primary/90 hover:shadow-lg active:scale-[0.98]"
-                >
-                  <Coffee className="size-4" />
-                  <span>ابدأ تحليل قهوتك</span>
-                  <ArrowLeft className="size-4" />
-                </Link>
-
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3.5 text-sm font-semibold text-foreground shadow-xs transition-colors hover:bg-muted"
-                >
-                  <span>كيف تعمل المنصة؟</span>
-                </a>
-              </div>
-            </FadeIn>
-
-            <FadeIn direction="up" delay={0.28} duration={0.5}>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border/70 pt-5 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="size-3.5 text-primary" />
-                  <span>مبنية على بيانات CQI التاريخية</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="size-3.5 text-primary" />
-                  <span>شرح مبسط لكل عامل مؤثر</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="size-3.5 text-primary" />
-                  <span>توصيات تحضير وحفظ عملية</span>
-                </span>
-              </div>
-            </FadeIn>
+              <a
+                href="#problem"
+                className="inline-flex h-12 items-center justify-center rounded-xl border border-hero-text/35 bg-hero-scrim/45 px-6 text-sm font-semibold text-hero-text backdrop-blur-sm transition-colors hover:bg-hero-scrim/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <span>تعرّف على المنصة</span>
+              </a>
+            </div>
           </div>
-
-          {/* Hero Visual */}
-          <div className="relative lg:col-span-6">
-            <ScaleIn delay={0.12} initialScale={0.94} duration={0.55}>
-              <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-card p-2 shadow-xl">
-                <div className="overflow-hidden rounded-2xl">
-                  <img
-                    src={heroCoffeeImg}
-                    alt="كوب قهوة مختصة محضّر حديثاً بجانب حبوب بن محمصة وملعقة نحاسية على طاولة خشبية دافئة"
-                    className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-[1.02]"
-                    width={1400}
-                    height={1050}
-                  />
-                </div>
-
-                {/* Floating Preview Badge */}
-                <Float
-                  distance={6}
-                  duration={4}
-                  className="absolute bottom-5 start-5 hidden sm:block"
-                >
-                  <div className="rounded-2xl border border-border/90 bg-card/95 px-4 py-3 shadow-lg backdrop-blur-md">
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-10 items-center justify-center rounded-xl bg-primary/12 text-primary">
-                        <Sparkles className="size-5" />
-                      </div>
-                      <div>
-                        <div className="text-[11px] font-medium text-muted-foreground">
-                          تقدير فوري عبر الذكاء الاصطناعي
-                        </div>
-                        <div className="font-heading text-sm font-bold text-foreground">
-                          تحليل جودة الكوب قبل التحضير
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Float>
-              </div>
-            </ScaleIn>
-          </div>
-        </div>
+        </ScrollExpand>
       </section>
 
       {/* 3. Problem Section */}

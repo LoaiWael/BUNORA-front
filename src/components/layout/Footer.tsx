@@ -13,12 +13,12 @@ export function Footer() {
               viewTransition
               aria-label="العودة إلى أعلى الصفحة - شعار بونورا"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className="group/footer-brand flex h-14 aspect-3/2 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-(--logo-surface) shadow-xs transition-all duration-200 hover:scale-[1.03] hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-16"
+              className="group/footer-brand flex h-14 aspect-3/2 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-16"
             >
               <img
                 src="/images/bunora-logo.png"
                 alt="شعار بونورا"
-                className="size-full object-contain"
+                className="size-full object-contain mix-blend-multiply dark:rounded-lg dark:mix-blend-normal"
                 width={96}
                 height={64}
                 loading="lazy"
