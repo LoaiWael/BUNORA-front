@@ -76,6 +76,68 @@ html {
   ::view-transition-new(*) {
     animation: none !important;
   }
+  .glow-card,
+  .glow-card::before {
+    transition: none !important;
+  }
+  .glow-card:hover,
+  .glow-card:focus-within {
+    transform: none !important;
+  }
+}
+
+.glow-card {
+  position: relative;
+  border: 1px solid var(--border);
+  transition:
+    border-color 220ms ease,
+    box-shadow 240ms ease,
+    transform 220ms ease;
+}
+
+.glow-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--primary) 90%, transparent),
+    color-mix(in oklch, var(--chart-4) 75%, transparent),
+    color-mix(in oklch, var(--primary) 90%, transparent)
+  );
+  -webkit-mask:
+    linear-gradient(white 0 0) content-box,
+    linear-gradient(white 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(white 0 0) content-box,
+    linear-gradient(white 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.glow-card:hover,
+.glow-card:focus-within {
+  border-color: color-mix(in oklch, var(--primary) 55%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent),
+    0 10px 24px -8px color-mix(in oklch, var(--primary) 26%, transparent),
+    0 0 24px -4px color-mix(in oklch, var(--primary) 20%, transparent);
+  transform: translateY(-0.25rem);
+}
+
+.glow-card:focus-within {
+  outline: 2px solid color-mix(in oklch, var(--ring) 65%, transparent);
+  outline-offset: 2px;
+}
+
+.glow-card:hover::before,
+.glow-card:focus-within::before {
+  opacity: 1;
 }
 
 ::view-transition-old(root),

@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { BrewingRecommendationsSkeleton } from "./brewing-recommendations-skeleton"
 
 export function PredictionStudioSkeleton() {
   return (
@@ -65,6 +66,8 @@ export function PredictionStudioSkeleton() {
           <Skeleton className="h-32 w-full rounded-xl" />
         </div>
       </div>
+
+      <BrewingRecommendationsSkeleton />
     </div>
   )
 }

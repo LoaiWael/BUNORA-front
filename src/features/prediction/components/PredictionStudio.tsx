@@ -10,8 +10,6 @@ import {
   CheckCircle2,
   Sliders,
   HelpCircle,
-  Thermometer,
-  PackageCheck,
   BarChart2,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -38,6 +36,7 @@ import {
 } from "../store/predictionSlice"
 import type { CoffeePresetDto, PredictRequest } from "../types"
 import { PredictionStudioSkeleton } from "./PredictionStudioSkeleton"
+import { BrewingRecommendations } from "./BrewingRecommendations"
 import { PredictionStatsPanel } from "./PredictionStatsPanel"
 
 const TIER_AR_LABELS: Record<string, string> = {
@@ -721,45 +720,6 @@ export function PredictionStudio() {
                 </div>
               </div>
 
-              {/* Practical Brewing & Storage Recommendations from API */}
-              <div className="mt-5 space-y-3 border-t border-border pt-4">
-                <div className="flex items-center gap-2">
-                  <Thermometer className="size-4 text-primary" />
-                  <span className="text-xs font-bold text-foreground">
-                    توصيات التحضير والحفظ
-                  </span>
-                </div>
-
-                <div className="space-y-2.5 rounded-xl border border-border/80 bg-secondary/35 p-3.5 text-xs leading-relaxed">
-                  <div>
-                    <span className="font-semibold text-foreground">طريقة التحضير المقترحة: </span>
-                    <span className="text-muted-foreground">
-                      {latestResult.recommendations.brewing_method}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
-                    <span>
-                      <strong className="text-foreground">حرارة الماء:</strong>{" "}
-                      <span className="font-semibold text-primary">
-                        {latestResult.recommendations.water_temp}
-                      </span>
-                    </span>
-                    <span>
-                      <strong className="text-foreground">درجة الطحن:</strong>{" "}
-                      <span className="text-muted-foreground">
-                        {latestResult.recommendations.grind_note}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-2 border-t border-border/60 pt-2">
-                    <PackageCheck className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                    <span className="text-muted-foreground">
-                      {latestResult.recommendations.storage_tip}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
               {/* Transparency Footnote */}
               <div className="mt-5 border-t border-border/70 pt-3 text-[11px] leading-relaxed text-muted-foreground">
                 تنبيه: هذا الرقم تقدير تجريبي إحصائي مستند إلى بيانات تدريب تاريخية من معهد جودة القهوة (CQI)، ولا يُعد فحصاً مخبرياً معتمداً.
@@ -768,6 +728,12 @@ export function PredictionStudio() {
           )}
         </ScaleIn>
       </div>
+
+      {/* Dedicated Brewing & Storage Recommendations Section */}
+      <BrewingRecommendations
+        recommendations={latestResult?.recommendations}
+        isLoading={isPredicting}
+      />
 
       {/* Prediction Statistics & Session Benchmarks */}
       <PredictionStatsPanel />
